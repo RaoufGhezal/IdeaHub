@@ -1,0 +1,20 @@
+package com.cscc.ideahub.idea.dto;
+
+import com.cscc.ideahub.common.enums.IdeaStatus;
+import java.time.Instant;
+import java.util.UUID;
+
+public record IdeaResponse(
+    UUID id,
+    String title,
+    String description,
+    String category,
+    IdeaStatus status,
+    Boolean isFeatured,
+    String rejectionReason,
+    Instant createdAt,
+    Instant publishedAt,
+    Instant updatedAt,
+    String authorUsername,
+    long voteCount,
+    long commentCount) {}
