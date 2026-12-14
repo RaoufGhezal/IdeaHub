@@ -6,6 +6,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Map;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
@@ -18,6 +19,9 @@ import org.springframework.stereotype.Component;
 public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
 
   private final AuthService authService;
+
+  @Value("${app.frontend-url:http://localhost:3000}")
+  private String frontendUrl;
 
   public OAuth2LoginSuccessHandler(AuthService authService) {
     this.authService = authService;
@@ -50,9 +54,6 @@ public class OAuth2LoginSuccessHandler implements AuthenticationSuccessHandler {
     }
 
     authService.loginWithGoogle(googleId, email, firstName, lastName, avatar, response);
-
-    response.setStatus(HttpServletResponse.SC_OK);
-    response.setContentType("application/json");
-    response.getWriter().write("{\"message\":\"Google login successful\"}");
+    response.sendRedirect(frontendUrl);
   }
 }
