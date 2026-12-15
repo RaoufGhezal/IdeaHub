@@ -1,6 +1,8 @@
 package com.cscc.ideahub.idea.dto;
 
+import com.cscc.ideahub.common.enums.IdeaCategory;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
@@ -17,7 +19,5 @@ public class IdeaUpdateRequest {
   @Size(max = 10000)
   private String description;
 
-  @NotBlank
-  @Size(max = 100)
-  private String category;
+  @NotNull private IdeaCategory category;
 }

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @CrossOrigin(origins = "${app.frontend-url}", allowCredentials = "true")
 @RestController
-@RequestMapping("/users/me")
+@RequestMapping("/api/users/me")
 public class UserController {
 
   private final UserService userService;

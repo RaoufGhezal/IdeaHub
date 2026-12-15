@@ -1,10 +1,10 @@
+import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
 
 const LINKS = [
-  ["Explore", "#explore"],
-  ["Featured", "#featured"],
-  ["About", "#about"],
-  ["Back to top", "#top"],
+  ["Explore", "/#explore"],
+  ["How it works", "/#how-it-works"],
+  ["Back to top", "/#top"],
 ];
 
 export function Footer() {
@@ -19,12 +19,15 @@ export function Footer() {
             </p>
           </div>
           <nav aria-label="Footer">
-            <ul className="flex flex-wrap gap-x-8 gap-y-3 text-sm font-semibold text-white/75">
+            <ul className="flex flex-wrap gap-x-8 gap-y-3 text-sm font-medium text-white/75">
               {LINKS.map(([label, href]) => (
                 <li key={href}>
-                  <a href={href} className="transition-colors hover:text-white">
+                  <Link
+                    href={href}
+                    className="transition-colors hover:text-white"
+                  >
                     {label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>

@@ -26,12 +26,12 @@ public class CommentController {
     this.commentService = commentService;
   }
 
-  @GetMapping("/ideas/{ideaId}/comments")
+  @GetMapping("/api/ideas/{ideaId}/comments")
   public List<CommentResponse> getComments(@PathVariable UUID ideaId) {
     return commentService.getComments(ideaId);
   }
 
-  @PostMapping("/ideas/{ideaId}/comments")
+  @PostMapping("/api/ideas/{ideaId}/comments")
   public CommentResponse addComment(
       HttpServletRequest request,
       @PathVariable UUID ideaId,
@@ -39,7 +39,7 @@ public class CommentController {
     return commentService.addComment(getUserId(request), ideaId, body);
   }
 
-  @PatchMapping("/comments/{commentId}")
+  @PatchMapping("/api/comments/{commentId}")
   public CommentResponse updateComment(
       HttpServletRequest request,
       @PathVariable UUID commentId,
@@ -47,7 +47,7 @@ public class CommentController {
     return commentService.updateComment(getUserId(request), commentId, body);
   }
 
-  @DeleteMapping("/comments/{commentId}")
+  @DeleteMapping("/api/comments/{commentId}")
   public String deleteComment(HttpServletRequest request, @PathVariable UUID commentId) {
     return commentService.deleteComment(getUserId(request), commentId);
   }

@@ -141,6 +141,11 @@ public class AuthService {
       throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid email or password");
     }
 
+    if (!Boolean.TRUE.equals(user.getEmailVerified())) {
+      throw new ResponseStatusException(
+          HttpStatus.FORBIDDEN, "Please verify your email before signing in");
+    }
+
     createSession(user, response);
     return new AuthResponse("User logged in successfully", toUserResponse(user), user.getEmail());
   }
@@ -193,7 +198,7 @@ public class AuthService {
     }
 
     clearCookie(response, "accessToken", "/");
-    clearCookie(response, "refreshToken", "/api/auth/refresh-token");
+    clearCookie(response, "refreshToken", "/api/auth/refresh");
     return "User logged out successfully";
   }
 
@@ -272,8 +277,7 @@ public class AuthService {
     sessionRepository.save(session);
 
     addCookie(response, "accessToken", accessToken, "/", Duration.ofMinutes(15));
-    addCookie(
-        response, "refreshToken", refreshToken, "/api/auth/refresh-token", Duration.ofDays(30));
+    addCookie(response, "refreshToken", refreshToken, "/api/auth/refresh", Duration.ofDays(30));
   }
 
   private void addCookie(

@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @CrossOrigin(origins = "${app.frontend-url}", allowCredentials = "true")
-@RequestMapping("/admin")
+@RequestMapping("/api/admin")
 public class AdminController {
 
   private final AdminService adminService;

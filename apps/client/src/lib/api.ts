@@ -1,90 +1,38 @@
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080/api";
+import axios, { type AxiosResponse } from "axios";
 
-const NO_REFRESH_ROUTES = [
-  "/auth/login",
-  "/auth/register",
-  "/auth/verify-email",
-  "/auth/resend-verification",
-  "/auth/refresh-token",
-];
+const baseURL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    public readonly status: number,
-  ) {
-    super(message);
-    this.name = "ApiError";
-  }
-}
+export const api = axios.create({
+  baseURL,
+  withCredentials: true,
+});
 
-async function readResponse<T>(response: Response): Promise<T> {
-  const text = await response.text();
-  if (!text) return undefined as T;
+api.interceptors.response.use(
+  (response: AxiosResponse<unknown, unknown>) => response,
 
-  try {
-    return JSON.parse(text) as T;
-  } catch {
-    return text as T;
-  }
-}
+  async (error) => {
+    const originalRequest = error.config;
 
-function getErrorMessage(body: unknown, fallback: string): string {
-  if (typeof body === "string" && body) return body;
-  if (body && typeof body === "object" && "message" in body) {
-    const message = body.message;
-    if (typeof message === "string" && message) return message;
-  }
-  return fallback;
-}
+    if (!originalRequest) throw error;
 
-async function request<T>(
-  path: string,
-  options: RequestInit = {},
-  canRefresh = true,
-): Promise<T> {
-  const headers = new Headers(options.headers);
-  if (options.body && !headers.has("Content-Type")) {
-    headers.set("Content-Type", "application/json");
-  }
+    if (
+      error.response?.status === 401 &&
+      !originalRequest._retry &&
+      !originalRequest.url?.includes("/auth/login") &&
+      !originalRequest.url?.includes("/auth/register") &&
+      !originalRequest.url?.includes("/auth/logout") &&
+      !originalRequest.url?.includes("/auth/refresh")
+    ) {
+      originalRequest._retry = true;
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers,
-    credentials: "include",
-  });
-
-  const shouldRefresh =
-    response.status === 401 && canRefresh && !NO_REFRESH_ROUTES.includes(path);
-
-  if (shouldRefresh) {
-    const refreshResponse = await fetch(`${API_BASE_URL}/auth/refresh-token`, {
-      method: "POST",
-      credentials: "include",
-    });
-
-    if (refreshResponse.ok) {
-      return request<T>(path, options, false);
+      try {
+        await api.post("/api/auth/refresh");
+        return api(originalRequest);
+      } catch {
+        return Promise.reject(error);
+      }
     }
-  }
 
-  const body = await readResponse<unknown>(response);
-  if (!response.ok) {
-    throw new ApiError(
-      getErrorMessage(body, response.statusText || "Request failed"),
-      response.status,
-    );
-  }
-
-  return body as T;
-}
-
-export const api = {
-  get: <T>(path: string) => request<T>(path),
-  post: <T>(path: string, body?: unknown) =>
-    request<T>(path, {
-      method: "POST",
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    }),
-};
+    return Promise.reject(error);
+  },
+);

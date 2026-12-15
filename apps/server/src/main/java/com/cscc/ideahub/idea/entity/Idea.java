@@ -1,6 +1,7 @@
 package com.cscc.ideahub.idea.entity;
 
 import com.cscc.ideahub.comment.entity.Comment;
+import com.cscc.ideahub.common.enums.IdeaCategory;
 import com.cscc.ideahub.common.enums.IdeaStatus;
 import com.cscc.ideahub.users.entity.User;
 import com.cscc.ideahub.vote.entity.Vote;
@@ -43,7 +44,8 @@ public class Idea {
   @Column(columnDefinition = "TEXT")
   private String description;
 
-  private String category;
+  @Enumerated(EnumType.STRING)
+  private IdeaCategory category;
 
   @Enumerated(EnumType.STRING)
   private IdeaStatus status = IdeaStatus.PENDING;

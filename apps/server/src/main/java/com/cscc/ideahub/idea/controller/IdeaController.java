@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @CrossOrigin(origins = "${app.frontend-url}", allowCredentials = "true")
-@RequestMapping("/ideas")
+@RequestMapping("/api/ideas")
 public class IdeaController {
 
   private final IdeaService ideaService;

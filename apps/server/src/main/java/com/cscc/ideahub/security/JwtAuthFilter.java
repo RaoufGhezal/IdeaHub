@@ -42,9 +42,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
       SecurityContextHolder.getContext()
           .setAuthentication(new UsernamePasswordAuthenticationToken(userId, null, null));
     } catch (JwtException | IllegalArgumentException exception) {
-      response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-      response.getWriter().write("Invalid access token");
-      return;
+      SecurityContextHolder.clearContext();
     }
 
     filterChain.doFilter(request, response);

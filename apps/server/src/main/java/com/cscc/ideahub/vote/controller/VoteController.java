@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @CrossOrigin(origins = "${app.frontend-url}", allowCredentials = "true")
-@RequestMapping("/ideas/{ideaId}/votes")
+@RequestMapping("/api/ideas/{ideaId}/votes")
 public class VoteController {
 
   private final VoteService voteService;

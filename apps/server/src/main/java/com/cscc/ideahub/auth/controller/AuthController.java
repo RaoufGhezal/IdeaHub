@@ -55,7 +55,7 @@ public class AuthController {
     return authService.logout(request, response);
   }
 
-  @PostMapping("/refresh-token")
+  @PostMapping("/refresh")
   public String refreshToken(HttpServletRequest request, HttpServletResponse response) {
     return authService.refreshToken(request, response);
   }

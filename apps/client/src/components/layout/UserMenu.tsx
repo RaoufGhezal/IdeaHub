@@ -1,14 +1,10 @@
 "use client";
 
-import Link from "next/link";
-import Image from "next/image";
-import type { AuthUser } from "@/types/auth";
-
-const LINKS = [
-  { label: "Featured", href: "#featured" },
-  { label: "Explore", href: "#explore" },
-  { label: "About", href: "#about" },
-];
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { Avatar } from "@/components/ui/Avatar";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+import type { AuthUser } from "@/features/auth/types/auth";
 
 interface UserMenuProps {
   user: AuthUser;
@@ -17,13 +13,73 @@ interface UserMenuProps {
   onClose: () => void;
 }
 
+const ICONS = {
+  profile:
+    "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8",
+  ideas:
+    "M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3h6c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2Z",
+  admin: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z",
+  logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
+};
+
+function Icon({ path }: { path: string }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      className="size-[18px] shrink-0 fill-none stroke-current stroke-[1.8]"
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
+/** Not built yet: shown so the menu is honest about what's coming. */
+function SoonItem({ icon, label }: { icon: string; label: string }) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      disabled
+      aria-disabled="true"
+      className="flex w-full cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-muted"
+    >
+      <Icon path={icon} />
+      <span className="flex-1">{label}</span>
+      <span className="rounded-full bg-paper px-2 py-0.5 text-[11px] font-medium text-muted">
+        Soon
+      </span>
+    </button>
+  );
+}
+
 export function UserMenu({ user, open, onToggle, onClose }: UserMenuProps) {
+  const { logout } = useAuth();
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const [error, setError] = useState("");
   const name =
     [user.firstName, user.lastName].filter(Boolean).join(" ") || user.username;
-  const initials =
-    `${user.firstName?.[0] ?? ""}${user.lastName?.[0] ?? ""}` ||
-    user.username[0]?.toUpperCase() ||
-    "?";
+  const isAdmin = user.role.toLowerCase() === "admin";
+
+  const signOut = async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    setError("");
+    try {
+      await logout();
+      onClose();
+      router.replace("/");
+    } catch (cause) {
+      setError(
+        cause instanceof Error
+          ? cause.message
+          : "Could not log out. Try again.",
+      );
+    } finally {
+      setLoggingOut(false);
+    }
+  };
 
   return (
     <div className="relative">
@@ -31,42 +87,54 @@ export function UserMenu({ user, open, onToggle, onClose }: UserMenuProps) {
         type="button"
         onClick={onToggle}
         aria-expanded={open}
+        aria-haspopup="menu"
         aria-label={`Account menu for ${name}`}
-        className="flex size-9 items-center justify-center overflow-hidden rounded-full bg-blue-soft text-sm font-bold text-blue-strong"
+        className={`rounded-full ring-2 transition ${open ? "ring-blue" : "ring-transparent hover:ring-current/20"}`}
       >
-        {user.avatar ? (
-          <Image
-            src={user.avatar}
-            alt=""
-            width={36}
-            height={36}
-            unoptimized
-            className="size-full object-cover"
-          />
-        ) : (
-          initials
-        )}
+        <Avatar name={name} src={user.avatar} size={36} />
       </button>
 
       {open && (
-        <div className="absolute right-0 top-12 w-56 overflow-hidden rounded-lg border border-line bg-white text-ink shadow-xl">
-          <div className="border-b border-line px-4 py-3">
-            <p className="truncate text-sm font-bold">{name}</p>
-            <p className="truncate text-xs text-muted">{user.email}</p>
+        <div
+          role="menu"
+          aria-label="Account"
+          className="pop-in absolute right-0 top-12 w-[min(18rem,calc(100vw-2rem))] overflow-hidden rounded-2xl border border-line bg-white p-2 text-ink shadow-[0_24px_60px_-20px_rgba(15,23,42,0.35)]"
+        >
+          <div className="flex items-center gap-3 px-3 py-3">
+            <Avatar name={name} src={user.avatar} size={44} />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold">{name}</p>
+              <p className="truncate text-[13px] text-muted">{user.email}</p>
+            </div>
           </div>
-          <ul className="py-1">
-            {LINKS.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  onClick={onClose}
-                  className="block px-4 py-2.5 text-sm font-medium hover:bg-blue-soft"
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
+
+          <div className="my-1 border-t border-line" />
+          <div className="space-y-0.5 py-1">
+            <SoonItem icon={ICONS.profile} label="Profile" />
+            <SoonItem icon={ICONS.ideas} label="My ideas" />
+            {isAdmin && <SoonItem icon={ICONS.admin} label="Admin dashboard" />}
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="mx-1 mb-1 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
+            >
+              {error}
+            </p>
+          )}
+
+          <div className="my-1 border-t border-line" />
+          <button
+            type="button"
+            role="menuitem"
+            onClick={signOut}
+            disabled={loggingOut}
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors hover:bg-paper disabled:cursor-wait disabled:opacity-60"
+          >
+            <Icon path={ICONS.logout} />
+            {loggingOut ? "Logging out…" : "Log out"}
+          </button>
         </div>
       )}
     </div>

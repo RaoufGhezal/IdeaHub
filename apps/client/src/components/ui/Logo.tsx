@@ -14,11 +14,9 @@ export function Logo({ onDark = false }: { onDark?: boolean }) {
         height={22}
         className="shrink-0"
       />
-      <span className="inline-flex items-baseline text-lg font-extrabold tracking-tight">
+      <span className="inline-flex items-baseline text-lg font-semibold tracking-tight">
         Idea
-        <span className="font-display text-[1.45rem] font-normal italic">
-          Hub
-        </span>
+        <span className="font-normal">Hub</span>
       </span>
     </span>
   );

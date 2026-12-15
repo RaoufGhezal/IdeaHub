@@ -1,5 +1,6 @@
 package com.cscc.ideahub.idea.repository;
 
+import com.cscc.ideahub.common.enums.IdeaCategory;
 import com.cscc.ideahub.common.enums.IdeaStatus;
 import com.cscc.ideahub.idea.entity.Idea;
 import com.cscc.ideahub.users.entity.User;
@@ -28,24 +29,24 @@ public interface IdeaRepository extends JpaRepository<Idea, UUID> {
           """
                     SELECT i FROM Idea i
                     WHERE i.status = :status
-                    AND (:search IS NULL OR
+                    AND (:search = '' OR
                         LOWER(i.title) LIKE LOWER(CONCAT('%', :search, '%')) OR
                         LOWER(i.description) LIKE LOWER(CONCAT('%', :search, '%')))
-                    AND (:category IS NULL OR LOWER(i.category) = LOWER(:category))
+                    AND (:category IS NULL OR i.category = :category)
                     """,
       countQuery =
           """
                     SELECT COUNT(i) FROM Idea i
                     WHERE i.status = :status
-                    AND (:search IS NULL OR
+                    AND (:search = '' OR
                         LOWER(i.title) LIKE LOWER(CONCAT('%', :search, '%')) OR
                         LOWER(i.description) LIKE LOWER(CONCAT('%', :search, '%')))
-                    AND (:category IS NULL OR LOWER(i.category) = LOWER(:category))
+                    AND (:category IS NULL OR i.category = :category)
                     """)
   Page<Idea> findApprovedIdeas(
       @Param("status") IdeaStatus status,
       @Param("search") String search,
-      @Param("category") String category,
+      @Param("category") IdeaCategory category,
       Pageable pageable);
 
   @Query(
@@ -53,10 +54,10 @@ public interface IdeaRepository extends JpaRepository<Idea, UUID> {
           """
                     SELECT i FROM Idea i LEFT JOIN i.votes v
                     WHERE i.status = :status
-                    AND (:search IS NULL OR
+                    AND (:search = '' OR
                         LOWER(i.title) LIKE LOWER(CONCAT('%', :search, '%')) OR
                         LOWER(i.description) LIKE LOWER(CONCAT('%', :search, '%')))
-                    AND (:category IS NULL OR LOWER(i.category) = LOWER(:category))
+                    AND (:category IS NULL OR i.category = :category)
                     GROUP BY i
                     ORDER BY COUNT(v) DESC, i.createdAt DESC
                     """,
@@ -64,14 +65,14 @@ public interface IdeaRepository extends JpaRepository<Idea, UUID> {
           """
                     SELECT COUNT(i) FROM Idea i
                     WHERE i.status = :status
-                    AND (:search IS NULL OR
+                    AND (:search = '' OR
                         LOWER(i.title) LIKE LOWER(CONCAT('%', :search, '%')) OR
                         LOWER(i.description) LIKE LOWER(CONCAT('%', :search, '%')))
-                    AND (:category IS NULL OR LOWER(i.category) = LOWER(:category))
+                    AND (:category IS NULL OR i.category = :category)
                     """)
   Page<Idea> findApprovedIdeasByPopularity(
       @Param("status") IdeaStatus status,
       @Param("search") String search,
-      @Param("category") String category,
+      @Param("category") IdeaCategory category,
       Pageable pageable);
 }

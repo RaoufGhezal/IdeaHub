@@ -1,6 +1,7 @@
 package com.cscc.ideahub.idea.service;
 
 import com.cscc.ideahub.comment.repository.CommentRepository;
+import com.cscc.ideahub.common.enums.IdeaCategory;
 import com.cscc.ideahub.common.enums.IdeaStatus;
 import com.cscc.ideahub.common.enums.Role;
 import com.cscc.ideahub.idea.dto.IdeaCreateRequest;
@@ -55,7 +56,10 @@ public class IdeaService {
     }
 
     String normalizedSearch = normalize(search);
-    String normalizedCategory = normalize(category);
+    if (normalizedSearch == null) {
+      normalizedSearch = "";
+    }
+    IdeaCategory normalizedCategory = parseCategory(category);
     Pageable pageable =
         normalizedSort.equals("recent")
             ? PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"))
@@ -172,6 +176,19 @@ public class IdeaService {
 
   private String normalize(String value) {
     return value == null || value.isBlank() ? null : value.trim();
+  }
+
+  private IdeaCategory parseCategory(String value) {
+    String normalized = normalize(value);
+    if (normalized == null) {
+      return null;
+    }
+    try {
+      return IdeaCategory.valueOf(normalized);
+    } catch (IllegalArgumentException exception) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Category must be cat1, cat2 or cat3");
+    }
   }
 
   private void validatePage(int page, int size) {
