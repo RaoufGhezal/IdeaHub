@@ -39,7 +39,6 @@ export default function PublicFeedPage() {
     <>
       <Navbar />
       <main>
-        {/* Always rendered so the page and navbar don't jump when data arrives. */}
         <Hero ideas={getHeroIdeas(publicIdeas)} />
         <ExploreIdeas ideas={publicIdeas} status={status} />
         <HowItWorks />

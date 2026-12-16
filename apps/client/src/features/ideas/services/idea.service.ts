@@ -17,7 +17,9 @@ interface ApiIdea {
   description: string;
   category: Idea["category"];
   authorUsername: string;
+  authorAvatar: string | null;
   status: string;
+  rejectionReason: string | null;
   isFeatured: boolean;
   voteCount: number;
   commentCount: number;
@@ -29,6 +31,7 @@ interface ApiComment {
   content: string;
   authorId: string;
   authorUsername: string;
+  authorAvatar: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -39,7 +42,9 @@ const mapIdea = (idea: ApiIdea): Idea => ({
   description: idea.description,
   category: idea.category,
   author: idea.authorUsername,
+  authorAvatar: idea.authorAvatar,
   status: idea.status.toLowerCase() as Idea["status"],
+  rejectionReason: idea.rejectionReason,
   isFeatured: idea.isFeatured,
   votesCount: idea.voteCount,
   commentsCount: idea.commentCount,
@@ -59,8 +64,10 @@ export async function getIdeas(
   return { ...data, content: data.content.map(mapIdea) };
 }
 
-export async function getIdea(id: string) {
-  const { data } = await api.get<ApiIdea>(`/api/ideas/${id}`);
+export async function getIdea(id: string, accessToken?: string) {
+  const { data } = await api.get<ApiIdea>(`/api/ideas/${id}`, {
+    headers: accessToken ? { Cookie: `accessToken=${accessToken}` } : undefined,
+  });
   return mapIdea(data);
 }
 
@@ -106,7 +113,6 @@ const newestFirst = (a: Idea, b: Idea) =>
 const bestFirst = (a: Idea, b: Idea) =>
   engagement(b) - engagement(a) || newestFirst(a, b);
 
-/** show featured ideas first, then popular ones */
 export function getHeroIdeas(publicIdeas: Idea[], count = 6): Idea[] {
   const featured = publicIdeas.filter((i) => i.isFeatured).sort(bestFirst);
   const others = publicIdeas.filter((i) => !i.isFeatured).sort(bestFirst);

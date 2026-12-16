@@ -1,21 +1,22 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f5f3ed;
+  --foreground: #17202e;
 }
 
 @theme inline {
-  --color-blue: #3897d3;
-  --color-blue-strong: #287eaf;
-  --color-blue-light: #8bc7eb;
-  --color-blue-soft: #eaf5fb;
-  --color-navy: #111827;
-  --color-charcoal: #15171d;
-  --color-paper: #f7f8fa;
-  --color-ink: #171a22;
-  --color-muted: #646c7a;
-  --color-line: #e5e7eb;
+  --color-blue: #111a27;
+  --color-blue-strong: #172333;
+  --color-blue-soft: #edf0f4;
+  --color-navy: #101923;
+  --color-charcoal: #101923;
+  --color-paper: #f5f3ed;
+  --color-surface: #fffefa;
+  --color-ink: #17202e;
+  --color-muted: #626d7a;
+  --color-line: #e3e1d8;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   /* Hero headline only. Everything else uses Geist. */
@@ -24,13 +25,18 @@
 
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
 }
 
 body {
+  min-width: 320px;
   background: var(--color-paper);
   color: var(--color-ink);
   font-family: var(--font-geist-sans), sans-serif;
+  line-height: 1.5;
   overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 /*
@@ -42,10 +48,54 @@ body {
     outline: 2px solid var(--color-blue);
     outline-offset: 3px;
   }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background: var(--color-blue-soft);
+    color: var(--color-ink);
+  }
+
+  :where(h1, h2, h3) {
+    text-wrap: balance;
+  }
+
+  :where(p) {
+    text-wrap: pretty;
+  }
 }
 
 section[id] {
-  scroll-margin-top: 4rem;
+  scroll-margin-top: 5rem;
+}
+
+@layer components {
+  .eyebrow {
+    color: var(--color-blue-strong);
+    font-size: 0.7rem;
+    font-weight: 650;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .surface-card {
+    border: 1px solid var(--color-line);
+    border-radius: 1rem;
+    background: var(--color-surface);
+    box-shadow:
+      0 1px 2px rgb(28 39 56 / 3%),
+      0 16px 36px -32px rgb(28 39 56 / 28%);
+  }
+}
+
+.hero {
+  background-color: var(--color-charcoal);
 }
 
 .hero-cards {
@@ -54,9 +104,11 @@ section[id] {
   max-width: 60rem;
   margin-inline: auto;
 }
+
 .hero-card:nth-child(n + 4) {
   display: none;
 }
+
 @media (min-width: 640px) {
   .hero-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -65,6 +117,7 @@ section[id] {
     display: block;
   }
 }
+
 @media (min-width: 1024px) {
   .hero-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));

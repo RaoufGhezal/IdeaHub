@@ -1,13 +1,17 @@
 package com.cscc.ideahub.auth.service;
 
 import com.cscc.ideahub.auth.dto.AuthResponse;
+import com.cscc.ideahub.auth.dto.ForgotPasswordRequest;
 import com.cscc.ideahub.auth.dto.LoginRequest;
 import com.cscc.ideahub.auth.dto.RegisterRequest;
 import com.cscc.ideahub.auth.dto.ResendVerificationRequest;
+import com.cscc.ideahub.auth.dto.ResetPasswordRequest;
 import com.cscc.ideahub.auth.dto.VerifyEmailRequest;
 import com.cscc.ideahub.auth.entity.EmailVerification;
+import com.cscc.ideahub.auth.entity.PasswordResetCode;
 import com.cscc.ideahub.auth.entity.Session;
 import com.cscc.ideahub.auth.repository.EmailVerificationRepository;
+import com.cscc.ideahub.auth.repository.PasswordResetCodeRepository;
 import com.cscc.ideahub.auth.repository.SessionRepository;
 import com.cscc.ideahub.email.service.EmailService;
 import com.cscc.ideahub.security.JwtUtil;
@@ -31,6 +35,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -39,6 +44,7 @@ public class AuthService {
   private final UserRepository userRepository;
   private final SessionRepository sessionRepository;
   private final EmailVerificationRepository verificationRepository;
+  private final PasswordResetCodeRepository passwordResetCodeRepository;
   private final PasswordEncoder passwordEncoder;
   private final JwtUtil jwtUtil;
   private final EmailService emailService;
@@ -50,12 +56,14 @@ public class AuthService {
       UserRepository userRepository,
       SessionRepository sessionRepository,
       EmailVerificationRepository verificationRepository,
+      PasswordResetCodeRepository passwordResetCodeRepository,
       PasswordEncoder passwordEncoder,
       JwtUtil jwtUtil,
       EmailService emailService) {
     this.userRepository = userRepository;
     this.sessionRepository = sessionRepository;
     this.verificationRepository = verificationRepository;
+    this.passwordResetCodeRepository = passwordResetCodeRepository;
     this.passwordEncoder = passwordEncoder;
     this.jwtUtil = jwtUtil;
     this.emailService = emailService;
@@ -94,6 +102,55 @@ public class AuthService {
 
     sendNewVerificationCode(user);
     return new AuthResponse("Verification code sent", null, user.getEmail());
+  }
+
+  public String forgotPassword(ForgotPasswordRequest request) {
+    String message = "If an account exists for this email, a reset code has been sent";
+    Optional<User> result = userRepository.findByEmail(request.getEmail());
+    if (result.isEmpty()) {
+      return message;
+    }
+
+    User user = result.get();
+    String code = String.valueOf(ThreadLocalRandom.current().nextInt(100000, 1000000));
+    PasswordResetCode resetCode = new PasswordResetCode();
+    resetCode.setUser(user);
+    resetCode.setCodeHash(passwordEncoder.encode(code));
+    resetCode.setExpiresAt(Instant.now().plus(Duration.ofMinutes(10)));
+
+    passwordResetCodeRepository.deleteByUser(user);
+    passwordResetCodeRepository.save(resetCode);
+    emailService.sendPasswordResetEmail(user.getEmail(), code);
+    return message;
+  }
+
+  @Transactional
+  public String resetPassword(ResetPasswordRequest request) {
+    User user =
+        userRepository
+            .findByEmail(request.getEmail())
+            .orElseThrow(
+                () ->
+                    new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Invalid or expired reset code"));
+    PasswordResetCode resetCode =
+        passwordResetCodeRepository
+            .findFirstByUserOrderByExpiresAtDesc(user)
+            .orElseThrow(
+                () ->
+                    new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "Invalid or expired reset code"));
+
+    if (resetCode.getExpiresAt().isBefore(Instant.now())
+        || !passwordEncoder.matches(request.getCode(), resetCode.getCodeHash())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid or expired reset code");
+    }
+
+    user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+    userRepository.save(user);
+    passwordResetCodeRepository.deleteByUser(user);
+    sessionRepository.deleteByUser(user);
+    return "Password reset successfully";
   }
 
   public AuthResponse verifyEmail(VerifyEmailRequest request, HttpServletResponse response) {

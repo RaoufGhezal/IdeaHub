@@ -14,7 +14,6 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-/** Used for the hero headline only. */
 const heroSerif = Instrument_Serif({
   variable: "--font-hero-serif",
   subsets: ["latin"],

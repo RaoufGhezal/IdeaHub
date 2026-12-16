@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import axios from "axios";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { safeNextPath } from "@/features/auth/lib/next-path";
-import { getAuthError } from "@/features/auth/services/auth.service";
 import { AuthDivider } from "./AuthLayout";
 import {
   AuthError,
@@ -14,21 +13,32 @@ import {
 } from "./AuthInputs";
 import { GoogleAuthButton } from "./GoogleAuthButton";
 
-export function RegisterForm({ next = "/" }: { next?: string }) {
+interface RegisterFormProps {
+  next?: string;
+  onVerificationChange?: (email: string | null) => void;
+}
+
+export function RegisterForm({
+  next = "/",
+  onVerificationChange,
+}: RegisterFormProps) {
   const { user, loading, register, verifyEmail, resendVerification } =
     useAuth();
   const router = useRouter();
-  const destination = safeNextPath(next);
-  const [form, setForm] = useState({
-    username: "",
-    firstName: "",
-    lastName: "",
-    email: "",
-    password: "",
-    confirmPassword: "",
-  });
+  const destination =
+    next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
+      ? next
+      : "/";
+
+  const [username, setUsername] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [verificationCode, setVerificationCode] = useState("");
   const [verificationStep, setVerificationStep] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -38,17 +48,20 @@ export function RegisterForm({ next = "/" }: { next?: string }) {
     if (!loading && user) router.replace(destination);
   }, [loading, user, router, destination]);
 
-  const set =
-    (field: keyof typeof form) => (event: ChangeEvent<HTMLInputElement>) => {
-      setForm((current) => ({ ...current, [field]: event.target.value }));
-      if (field === "password" || field === "confirmPassword")
-        setConfirmError("");
-    };
+  useEffect(() => {
+    onVerificationChange?.(verificationStep ? email.trim() : null);
+  }, [verificationStep, email, onVerificationChange]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((seconds) => seconds - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (submitting) return;
-    if (form.password !== form.confirmPassword) {
+    if (password !== confirmPassword) {
       setConfirmError("Passwords do not match.");
       return;
     }
@@ -57,57 +70,96 @@ export function RegisterForm({ next = "/" }: { next?: string }) {
     setError("");
     setNotice("");
     try {
-      const firstName = form.firstName.trim();
-      const lastName = form.lastName.trim();
-      const email = form.email.trim();
       await register({
-        username: form.username.trim(),
-        email,
-        password: form.password,
-        ...(firstName && { firstName }),
-        ...(lastName && { lastName }),
+        username: username.trim(),
+        email: email.trim(),
+        password,
+        firstName: firstName.trim() || undefined,
+        lastName: lastName.trim() || undefined,
       });
       setVerificationStep(true);
+      setCooldown(30);
     } catch (cause) {
-      setError(
-        getAuthError(cause, "Could not create your account. Try again."),
-      );
+      if (
+        axios.isAxiosError(cause) &&
+        typeof cause.response?.data?.detail === "string"
+      ) {
+        setError(cause.response.data.detail);
+      } else if (
+        axios.isAxiosError(cause) &&
+        typeof cause.response?.data?.message === "string"
+      ) {
+        setError(cause.response.data.message);
+      } else {
+        setError("Could not create your account. Try again.");
+      }
     } finally {
       setSubmitting(false);
     }
   };
 
-  const onVerify = async (event: FormEvent) => {
-    event.preventDefault();
+  const verify = async (code: string) => {
     if (submitting) return;
+    if (code.length !== 6) {
+      setError("Enter the 6-digit code.");
+      return;
+    }
+
     setSubmitting(true);
     setError("");
     setNotice("");
     try {
-      await verifyEmail(form.email.trim(), verificationCode.trim());
-      router.replace(destination);
+      const result = await verifyEmail(email.trim(), code);
+      if (result.user) {
+        router.replace(destination);
+      } else {
+        setError("Could not verify your email.");
+      }
     } catch (cause) {
-      setError(
-        getAuthError(
-          cause,
-          "Could not verify your email. Check the code and try again.",
-        ),
-      );
+      if (
+        axios.isAxiosError(cause) &&
+        typeof cause.response?.data?.detail === "string"
+      ) {
+        setError(cause.response.data.detail);
+      } else if (
+        axios.isAxiosError(cause) &&
+        typeof cause.response?.data?.message === "string"
+      ) {
+        setError(cause.response.data.message);
+      } else {
+        setError("That code didn't work. Check it and try again.");
+      }
+      setVerificationCode("");
     } finally {
       setSubmitting(false);
     }
   };
 
   const onResend = async () => {
-    if (submitting) return;
+    if (submitting || cooldown > 0) return;
+
     setSubmitting(true);
     setError("");
     setNotice("");
     try {
-      const result = await resendVerification(form.email.trim());
+      const result = await resendVerification(email.trim());
       setNotice(result.message);
+      setCooldown(30);
+      setVerificationCode("");
     } catch (cause) {
-      setError(getAuthError(cause, "Could not resend the verification code."));
+      if (
+        axios.isAxiosError(cause) &&
+        typeof cause.response?.data?.detail === "string"
+      ) {
+        setError(cause.response.data.detail);
+      } else if (
+        axios.isAxiosError(cause) &&
+        typeof cause.response?.data?.message === "string"
+      ) {
+        setError(cause.response.data.message);
+      } else {
+        setError("Could not resend the verification code.");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -115,11 +167,13 @@ export function RegisterForm({ next = "/" }: { next?: string }) {
 
   if (verificationStep) {
     return (
-      <form onSubmit={onVerify} className="space-y-4">
-        <p className="text-sm leading-relaxed text-muted">
-          Enter the 6-digit code sent to{" "}
-          <span className="font-medium text-ink">{form.email.trim()}</span>.
-        </p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          verify(verificationCode);
+        }}
+        className="space-y-5"
+      >
         <AuthInput
           label="Verification code"
           name="verificationCode"
@@ -128,39 +182,54 @@ export function RegisterForm({ next = "/" }: { next?: string }) {
           maxLength={6}
           required
           autoFocus
-          className="text-center text-lg font-medium tracking-[0.4em]"
           value={verificationCode}
-          onChange={(event) => setVerificationCode(event.target.value)}
+          onChange={(event) => {
+            setVerificationCode(
+              event.target.value.replace(/\D/g, "").slice(0, 6),
+            );
+            if (error) setError("");
+          }}
+          className="text-center text-lg font-medium tracking-[0.4em]"
+          error={error}
         />
+
         {notice && (
-          <p role="status" className="text-sm text-green-700">
+          <p role="status" className="text-center text-sm text-green-700">
             {notice}
           </p>
         )}
-        <AuthError message={error} />
-        <AuthSubmitButton loading={submitting} loadingLabel="Verifying…">
+
+        <AuthSubmitButton loading={submitting} loadingLabel="Verifying...">
           Verify email
         </AuthSubmitButton>
-        <div className="flex items-center justify-between text-sm font-medium">
+
+        <div className="space-y-1 text-center text-sm">
+          <p className="text-muted">
+            Didn&apos;t get a code?{" "}
+            <button
+              type="button"
+              onClick={onResend}
+              disabled={submitting || cooldown > 0}
+              className="font-medium text-blue-strong transition-colors hover:text-blue disabled:cursor-not-allowed disabled:text-muted"
+            >
+              {cooldown > 0
+                ? `Resend in ${Math.floor(cooldown / 60)}:${String(cooldown % 60).padStart(2, "0")}`
+                : "Resend code"}
+            </button>
+          </p>
           <button
             type="button"
             disabled={submitting}
             onClick={() => {
               setVerificationStep(false);
+              setVerificationCode("");
+              setCooldown(0);
               setError("");
               setNotice("");
             }}
-            className="text-muted transition-colors hover:text-ink disabled:opacity-60"
+            className="font-medium text-muted transition-colors hover:text-ink disabled:opacity-60"
           >
-            Change email
-          </button>
-          <button
-            type="button"
-            disabled={submitting}
-            onClick={onResend}
-            className="text-blue-strong transition-colors hover:text-blue disabled:opacity-60"
-          >
-            Resend code
+            Use a different email
           </button>
         </div>
       </form>
@@ -178,15 +247,15 @@ export function RegisterForm({ next = "/" }: { next?: string }) {
             label="First name"
             name="firstName"
             autoComplete="given-name"
-            value={form.firstName}
-            onChange={set("firstName")}
+            value={firstName}
+            onChange={(event) => setFirstName(event.target.value)}
           />
           <AuthInput
             label="Last name"
             name="lastName"
             autoComplete="family-name"
-            value={form.lastName}
-            onChange={set("lastName")}
+            value={lastName}
+            onChange={(event) => setLastName(event.target.value)}
           />
         </div>
         <AuthInput
@@ -194,8 +263,8 @@ export function RegisterForm({ next = "/" }: { next?: string }) {
           name="username"
           autoComplete="username"
           required
-          value={form.username}
-          onChange={set("username")}
+          value={username}
+          onChange={(event) => setUsername(event.target.value)}
         />
         <AuthInput
           label="Email"
@@ -204,8 +273,8 @@ export function RegisterForm({ next = "/" }: { next?: string }) {
           autoComplete="email"
           placeholder="you@example.com"
           required
-          value={form.email}
-          onChange={set("email")}
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
         />
         <div className="grid gap-4 sm:grid-cols-2">
           <PasswordInput
@@ -213,16 +282,22 @@ export function RegisterForm({ next = "/" }: { next?: string }) {
             name="password"
             autoComplete="new-password"
             required
-            value={form.password}
-            onChange={set("password")}
+            value={password}
+            onChange={(event) => {
+              setPassword(event.target.value);
+              setConfirmError("");
+            }}
           />
           <PasswordInput
             label="Confirm password"
             name="confirmPassword"
             autoComplete="new-password"
             required
-            value={form.confirmPassword}
-            onChange={set("confirmPassword")}
+            value={confirmPassword}
+            onChange={(event) => {
+              setConfirmPassword(event.target.value);
+              setConfirmError("");
+            }}
             error={confirmError}
           />
         </div>
@@ -230,7 +305,7 @@ export function RegisterForm({ next = "/" }: { next?: string }) {
         <div className="pt-1">
           <AuthSubmitButton
             loading={submitting}
-            loadingLabel="Creating account…"
+            loadingLabel="Creating account..."
           >
             Create account
           </AuthSubmitButton>

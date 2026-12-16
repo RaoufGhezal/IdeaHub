@@ -1,6 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import Image from "next/image";
+
+const DEFAULT_AVATAR = "/default-avatar.svg";
+
+interface AvatarImageState {
+  requestedSrc: string;
+  imageSrc: string;
+  failed: boolean;
+  retried: boolean;
+}
 
 export function Avatar({
   name,
@@ -11,50 +21,68 @@ export function Avatar({
   src?: string | null;
   size?: number;
 }) {
-  const [imageSrc, setImageSrc] = useState(src);
-  const [imageFailed, setImageFailed] = useState(false);
-  const [imageRetried, setImageRetried] = useState(false);
-
-  useEffect(() => {
-    setImageSrc(src);
-    setImageFailed(false);
-    setImageRetried(false);
-  }, [src]);
+  const requestedSrc = src || DEFAULT_AVATAR;
+  const [storedImageState, setStoredImageState] = useState<AvatarImageState>({
+    requestedSrc,
+    imageSrc: requestedSrc,
+    failed: false,
+    retried: false,
+  });
+  const imageState =
+    storedImageState.requestedSrc === requestedSrc
+      ? storedImageState
+      : {
+          requestedSrc,
+          imageSrc: requestedSrc,
+          failed: false,
+          retried: false,
+        };
 
   const retryImage = () => {
-    if (!imageSrc) return;
-
-    if (imageRetried) {
-      setImageFailed(true);
+    if (imageState.imageSrc === DEFAULT_AVATAR) {
+      setStoredImageState({ ...imageState, failed: true });
       return;
     }
 
-    try {
-      const url = new URL(imageSrc);
-      if (url.hostname.includes("googleusercontent.com")) {
-        setImageRetried(true);
-        url.search = "";
-        url.hash = "";
-        url.pathname = url.pathname.replace(/=[^/]*$/, "");
-        url.pathname = `${url.pathname}=s128-c`;
-        setImageSrc(url.toString());
-        return;
-      }
-    } catch {}
+    if (!imageState.retried) {
+      try {
+        const url = new URL(imageState.imageSrc);
+        if (url.hostname.includes("googleusercontent.com")) {
+          url.search = "";
+          url.hash = "";
+          url.pathname = url.pathname.replace(/=[^/]*$/, "");
+          url.pathname = `${url.pathname}=s128-c`;
+          setStoredImageState({
+            ...imageState,
+            imageSrc: url.toString(),
+            retried: true,
+          });
+          return;
+        }
+      } catch {}
+    }
 
-    setImageFailed(true);
+    setStoredImageState({
+      ...imageState,
+      imageSrc: DEFAULT_AVATAR,
+      retried: false,
+    });
   };
 
   return (
     <span
-      aria-hidden="true"
+      role="img"
+      aria-label={`${name}'s avatar`}
       style={{ width: size, height: size }}
       className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-blue-soft font-medium text-blue-strong ${size < 36 ? "text-xs" : "text-sm"}`}
     >
-      {imageSrc && !imageFailed ? (
-        <img
-          src={imageSrc}
+      {!imageState.failed ? (
+        <Image
+          src={imageState.imageSrc}
           alt=""
+          width={size}
+          height={size}
+          unoptimized
           referrerPolicy="no-referrer"
           onError={retryImage}
           className="size-full object-cover"

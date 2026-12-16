@@ -2,6 +2,12 @@ import axios, { type AxiosResponse } from "axios";
 
 const baseURL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
+export function getWebSocketUrl() {
+  const url = new URL("/api/ws", baseURL);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  return url.toString();
+}
+
 export const api = axios.create({
   baseURL,
   withCredentials: true,

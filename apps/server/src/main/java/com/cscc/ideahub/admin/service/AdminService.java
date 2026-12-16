@@ -15,6 +15,7 @@ import com.cscc.ideahub.users.repository.UserRepository;
 import com.cscc.ideahub.vote.repository.VoteRepository;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -47,6 +48,14 @@ public class AdminService {
   }
 
   @Transactional(readOnly = true)
+  public Page<IdeaResponse> getAllIdeas(UUID userId, int page, int size) {
+    requireAdmin(userId);
+    validatePage(page, size);
+    Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+    return ideaRepository.findAll(pageable).map(this::toResponse);
+  }
+
+  @Transactional(readOnly = true)
   public Page<IdeaResponse> getPendingIdeas(UUID userId, int page, int size) {
     requireAdmin(userId);
     validatePage(page, size);
@@ -55,6 +64,9 @@ public class AdminService {
   }
 
   @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments", "voteCounts"},
+      allEntries = true)
   public IdeaResponse approveIdea(UUID userId, UUID ideaId) {
     requireAdmin(userId);
     Idea idea = findIdea(ideaId);
@@ -62,11 +74,18 @@ public class AdminService {
     idea.setPublishedAt(Instant.now());
     idea.setRejectionReason(null);
     notificationService.sendNotification(
-        idea.getUser().getId(), new NotificationMessage("Your idea was approved", "IDEA_APPROVED"));
+        idea.getUser().getId(),
+        new NotificationMessage(
+            "Your idea \"" + idea.getTitle() + "\" was approved",
+            "IDEA_APPROVED",
+            "/ideas/" + idea.getId()));
     return toResponse(ideaRepository.save(idea));
   }
 
   @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments", "voteCounts"},
+      allEntries = true)
   public IdeaResponse rejectIdea(UUID userId, UUID ideaId, RejectIdeaRequest request) {
     requireAdmin(userId);
     Idea idea = findIdea(ideaId);
@@ -75,11 +94,18 @@ public class AdminService {
     idea.setIsFeatured(false);
     idea.setPublishedAt(null);
     notificationService.sendNotification(
-        idea.getUser().getId(), new NotificationMessage("Your idea was rejected", "IDEA_REJECTED"));
+        idea.getUser().getId(),
+        new NotificationMessage(
+            "Your idea \"" + idea.getTitle() + "\" was rejected",
+            "IDEA_REJECTED",
+            "/ideas/" + idea.getId()));
     return toResponse(ideaRepository.save(idea));
   }
 
   @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments", "voteCounts"},
+      allEntries = true)
   public IdeaResponse featureIdea(UUID userId, UUID ideaId) {
     requireAdmin(userId);
     Idea idea = findIdea(ideaId);
@@ -92,6 +118,9 @@ public class AdminService {
   }
 
   @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments", "voteCounts"},
+      allEntries = true)
   public IdeaResponse unfeatureIdea(UUID userId, UUID ideaId) {
     requireAdmin(userId);
     Idea idea = findIdea(ideaId);
@@ -100,6 +129,9 @@ public class AdminService {
   }
 
   @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments", "voteCounts"},
+      allEntries = true)
   public IdeaResponse archiveIdea(UUID userId, UUID ideaId) {
     requireAdmin(userId);
     Idea idea = findIdea(ideaId);
@@ -109,6 +141,9 @@ public class AdminService {
   }
 
   @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments", "voteCounts"},
+      allEntries = true)
   public IdeaResponse unpublishIdea(UUID userId, UUID ideaId) {
     requireAdmin(userId);
     Idea idea = findIdea(ideaId);
@@ -123,6 +158,33 @@ public class AdminService {
   }
 
   @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments", "voteCounts"},
+      allEntries = true)
+  public IdeaResponse restoreIdea(UUID userId, UUID ideaId) {
+    requireAdmin(userId);
+    Idea idea = findIdea(ideaId);
+    if (idea.getStatus() != IdeaStatus.ARCHIVED) {
+      throw new ResponseStatusException(
+          HttpStatus.BAD_REQUEST, "Only archived ideas can be restored");
+    }
+    idea.setStatus(IdeaStatus.PENDING);
+    idea.setIsFeatured(false);
+    idea.setPublishedAt(null);
+    idea.setRejectionReason(null);
+    notificationService.sendNotification(
+        idea.getUser().getId(),
+        new NotificationMessage(
+            "Your idea \"" + idea.getTitle() + "\" was restored to pending review",
+            "IDEA_RESTORED",
+            "/ideas/" + idea.getId()));
+    return toResponse(ideaRepository.save(idea));
+  }
+
+  @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments"},
+      allEntries = true)
   public String deleteComment(UUID userId, UUID commentId) {
     requireAdmin(userId);
     Comment comment =
@@ -165,6 +227,7 @@ public class AdminService {
         idea.getPublishedAt(),
         idea.getUpdatedAt(),
         idea.getUser().getUsername(),
+        idea.getUser().getAvatar(),
         voteRepository.countByIdea(idea),
         commentRepository.countByIdea(idea));
   }

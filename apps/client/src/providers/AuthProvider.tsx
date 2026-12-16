@@ -57,6 +57,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const resendVerification = (email: string) =>
     authService.resendVerification(email);
 
+  const refreshUser = async () => {
+    setUser(await authService.getCurrentUser());
+  };
+
   const logout = async () => {
     try {
       await authService.logout();
@@ -79,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         verifyEmail,
         resendVerification,
         logout,
+        refreshUser,
       }}
     >
       {children}

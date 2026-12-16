@@ -9,6 +9,9 @@ importers:
 
   apps/client:
     dependencies:
+      "@stomp/stompjs":
+        specifier: ^7.5.0
+        version: 7.5.0
       axios:
         specifier: ^1.22.0
         version: 1.22.0(debug@4.4.3)
@@ -806,6 +809,12 @@ packages:
     resolution:
       {
         integrity: sha512-zt6OdqaDoOnJ1ZYsCYGt9YmWzDXl4vQdKTyJev62gFhRGKdx7mcT54V9KIjg+d2wi9EXsPvAPKe7i7WjfVWB8g==,
+      }
+
+  "@stomp/stompjs@7.5.0":
+    resolution:
+      {
+        integrity: sha512-xh3sdzEYH8M+krQGBOgj+U0BLBHd7ccTj8YM3mVxaULMTW/wx2QBWf448pilRiWZKjglhDmNILxM3W+j/Ch9uw==,
       }
 
   "@swc/helpers@0.5.24":
@@ -3793,6 +3802,8 @@ snapshots:
   "@nolyfill/is-core-module@1.0.39": {}
 
   "@rtsao/scc@1.1.0": {}
+
+  "@stomp/stompjs@7.5.0": {}
 
   "@swc/helpers@0.5.24": {}
 

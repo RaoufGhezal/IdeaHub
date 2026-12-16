@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { AuthLayout } from "@/features/auth/components/AuthLayout";
-import { RegisterForm } from "@/features/auth/components/RegisterForm";
-import { safeNextPath, withNext } from "@/features/auth/lib/next-path";
+import { RegisterScreen } from "@/features/auth/components/RegisterScreen";
 
 export const metadata: Metadata = {
   title: "Create account | IdeaHub",
@@ -14,28 +11,15 @@ export default async function RegisterPage({
   searchParams: Promise<{ next?: string | string[] }>;
 }) {
   const params = await searchParams;
-  const next = safeNextPath(
-    Array.isArray(params.next) ? params.next[0] : params.next,
-  );
+  const requestedNext = Array.isArray(params.next)
+    ? params.next[0]
+    : params.next;
+  const next =
+    requestedNext?.startsWith("/") &&
+    !requestedNext.startsWith("//") &&
+    !requestedNext.startsWith("/\\")
+      ? requestedNext
+      : "/";
 
-  return (
-    <AuthLayout
-      size="lg"
-      title="Create your account"
-      subtitle="Join the community to propose, vote on and discuss ideas."
-      footer={
-        <>
-          Already have an account?{" "}
-          <Link
-            href={withNext("/login", next)}
-            className="font-medium text-blue-strong transition-colors hover:text-blue"
-          >
-            Sign in
-          </Link>
-        </>
-      }
-    >
-      <RegisterForm next={next} />
-    </AuthLayout>
-  );
+  return <RegisterScreen next={next} />;
 }

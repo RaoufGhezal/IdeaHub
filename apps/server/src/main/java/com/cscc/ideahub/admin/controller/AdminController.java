@@ -28,6 +28,14 @@ public class AdminController {
     this.adminService = adminService;
   }
 
+  @GetMapping("/ideas")
+  public Page<IdeaResponse> getAllIdeas(
+      HttpServletRequest request,
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "100") int size) {
+    return adminService.getAllIdeas(getUserId(request), page, size);
+  }
+
   @GetMapping("/ideas/pending")
   public Page<IdeaResponse> getPendingIdeas(
       HttpServletRequest request,
@@ -67,6 +75,11 @@ public class AdminController {
   @PatchMapping("/ideas/{id}/unpublish")
   public IdeaResponse unpublishIdea(HttpServletRequest request, @PathVariable UUID id) {
     return adminService.unpublishIdea(getUserId(request), id);
+  }
+
+  @PatchMapping("/ideas/{id}/restore")
+  public IdeaResponse restoreIdea(HttpServletRequest request, @PathVariable UUID id) {
+    return adminService.restoreIdea(getUserId(request), id);
   }
 
   @DeleteMapping("/comments/{commentId}")

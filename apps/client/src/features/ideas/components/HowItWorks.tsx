@@ -3,7 +3,7 @@ import { Reveal } from "@/components/ui/Reveal";
 const STEPS = [
   {
     title: "Propose",
-    text: "Write your idea with a title, a category and a short description. You need an account so the community knows who is behind it.",
+    text: "Give it a clear title, choose a category, and explain what you would change.",
   },
   {
     title: "Admin review",
@@ -20,18 +20,19 @@ export function HowItWorks() {
     <section
       id="how-it-works"
       aria-labelledby="how-title"
-      className="bg-white py-16 lg:py-24"
+      className="bg-surface py-16 sm:py-20 lg:py-24"
     >
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
         <Reveal>
+          <p className="eyebrow">The process</p>
           <h2
             id="how-title"
-            className="text-[clamp(2rem,4vw,3rem)] font-semibold leading-tight tracking-tight"
+            className="mt-2 text-[clamp(2rem,4vw,3rem)] font-semibold leading-tight tracking-tight"
           >
             How IdeaHub works
           </h2>
           <p className="mt-2 max-w-xl text-muted">
-            From a rough thought to a community favorite, in three steps.
+            Every proposal follows the same simple path.
           </p>
         </Reveal>
 
@@ -42,7 +43,7 @@ export function HowItWorks() {
                 <div className="flex items-center gap-4">
                   <span
                     aria-hidden
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-soft text-sm font-semibold text-blue-strong"
+                    className="flex size-10 shrink-0 items-center justify-center rounded-full border border-blue-strong/20 bg-blue-soft text-sm font-semibold text-blue-strong"
                   >
                     {i + 1}
                   </span>

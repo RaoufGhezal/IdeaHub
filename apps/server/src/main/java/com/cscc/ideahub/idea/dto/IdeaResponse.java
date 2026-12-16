@@ -2,6 +2,7 @@ package com.cscc.ideahub.idea.dto;
 
 import com.cscc.ideahub.common.enums.IdeaCategory;
 import com.cscc.ideahub.common.enums.IdeaStatus;
+import java.io.Serializable;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -17,5 +18,7 @@ public record IdeaResponse(
     Instant publishedAt,
     Instant updatedAt,
     String authorUsername,
+    String authorAvatar,
     long voteCount,
-    long commentCount) {}
+    long commentCount)
+    implements Serializable {}

@@ -1,11 +1,10 @@
 "use client";
 
+import axios from "axios";
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/features/auth/hooks/useAuth";
-import { safeNextPath } from "@/features/auth/lib/next-path";
-import { getAuthError } from "@/features/auth/services/auth.service";
 import { AuthDivider } from "./AuthLayout";
 import {
   AuthError,
@@ -18,7 +17,10 @@ import { GoogleAuthButton } from "./GoogleAuthButton";
 export function LoginForm({ next = "/" }: { next?: string }) {
   const { user, loading, login } = useAuth();
   const router = useRouter();
-  const destination = safeNextPath(next);
+  const destination =
+    next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
+      ? next
+      : "/";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -37,12 +39,19 @@ export function LoginForm({ next = "/" }: { next?: string }) {
       await login(email.trim(), password);
       router.replace(destination);
     } catch (cause) {
-      setError(
-        getAuthError(
-          cause,
-          "Could not sign in. Check your details and try again.",
-        ),
-      );
+      if (
+        axios.isAxiosError(cause) &&
+        typeof cause.response?.data?.detail === "string"
+      ) {
+        setError(cause.response.data.detail);
+      } else if (
+        axios.isAxiosError(cause) &&
+        typeof cause.response?.data?.message === "string"
+      ) {
+        setError(cause.response.data.message);
+      } else {
+        setError("Could not sign in. Check your details and try again.");
+      }
     } finally {
       setSubmitting(false);
     }

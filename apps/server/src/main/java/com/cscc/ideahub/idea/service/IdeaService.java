@@ -15,6 +15,8 @@ import com.cscc.ideahub.users.entity.User;
 import com.cscc.ideahub.users.repository.UserRepository;
 import com.cscc.ideahub.vote.repository.VoteRepository;
 import java.util.UUID;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -47,6 +49,7 @@ public class IdeaService {
   }
 
   @Transactional(readOnly = true)
+  @Cacheable("publicIdeas")
   public Page<IdeaResponse> getApprovedIdeas(
       String search, String category, String sort, int page, int size) {
     validatePage(page, size);
@@ -75,15 +78,29 @@ public class IdeaService {
   }
 
   @Transactional(readOnly = true)
-  public IdeaResponse getApprovedIdea(UUID ideaId) {
+  @Cacheable(cacheNames = "ideaDetails", key = "#ideaId", condition = "#userId == null")
+  public IdeaResponse getIdea(UUID userId, UUID ideaId) {
     Idea idea =
         ideaRepository
-            .findByIdAndStatus(ideaId, IdeaStatus.APPROVED)
+            .findById(ideaId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Idea not found"));
+    boolean canViewUnpublished =
+        userId != null
+            && (idea.getUser().getId().equals(userId)
+                || userRepository
+                    .findById(userId)
+                    .map(user -> user.getRole() == Role.ADMIN)
+                    .orElse(false));
+    if (idea.getStatus() != IdeaStatus.APPROVED && !canViewUnpublished) {
+      throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Idea not found");
+    }
     return toResponse(idea);
   }
 
   @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments", "voteCounts"},
+      allEntries = true)
   public IdeaResponse createIdea(UUID userId, IdeaCreateRequest request) {
     User user = findUser(userId);
     Idea idea = new Idea();
@@ -97,15 +114,25 @@ public class IdeaService {
 
     for (User admin : userRepository.findByRole(Role.ADMIN)) {
       notificationService.sendNotification(
-          admin.getId(), new NotificationMessage("A new idea was submitted", "NEW_IDEA"));
+          admin.getId(),
+          new NotificationMessage(
+              "New idea submitted: \"" + idea.getTitle() + "\"",
+              "NEW_IDEA",
+              "/ideas/" + idea.getId()));
     }
 
     return toResponse(idea);
   }
 
   @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments", "voteCounts"},
+      allEntries = true)
   public IdeaResponse updateIdea(UUID userId, UUID ideaId, IdeaUpdateRequest request) {
     Idea idea = findOwnedIdea(userId, ideaId);
+    if (idea.getStatus() != IdeaStatus.PENDING) {
+      throw new ResponseStatusException(HttpStatus.CONFLICT, "Only pending ideas can be edited");
+    }
     if (request.getTitle() == null
         && request.getDescription() == null
         && request.getCategory() == null) {
@@ -124,6 +151,9 @@ public class IdeaService {
   }
 
   @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments", "voteCounts"},
+      allEntries = true)
   public String deleteIdea(UUID userId, UUID ideaId) {
     Idea idea = findOwnedIdea(userId, ideaId);
     voteRepository.deleteByIdea(idea);
@@ -170,6 +200,7 @@ public class IdeaService {
         idea.getPublishedAt(),
         idea.getUpdatedAt(),
         idea.getUser().getUsername(),
+        idea.getUser().getAvatar(),
         voteRepository.countByIdea(idea),
         commentRepository.countByIdea(idea));
   }

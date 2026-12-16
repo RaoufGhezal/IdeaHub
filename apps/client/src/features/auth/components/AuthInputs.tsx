@@ -38,7 +38,7 @@ export function AuthInput({
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
-          className={`h-11 w-full rounded-lg border bg-white px-3.5 text-sm outline-none transition placeholder:text-muted/70 focus:ring-4 ${error ? "border-red-400 focus:border-red-500 focus:ring-red-100" : "border-line hover:border-ink/25 focus:border-blue focus:ring-blue/15"} ${trailing ? "pr-11" : ""} ${className}`}
+          className={`h-11 w-full rounded-lg border bg-surface px-3.5 text-sm outline-none transition placeholder:text-muted/70 focus:ring-4 ${error ? "border-red-400 focus:border-red-500 focus:ring-red-100" : "border-line hover:border-ink/25 focus:border-blue focus:ring-blue/15"} ${trailing ? "pr-11" : ""} ${className}`}
           {...props}
         />
         {trailing && (

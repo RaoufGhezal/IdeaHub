@@ -6,7 +6,6 @@ interface AuthLayoutProps {
   title: string;
   subtitle: string;
   footer?: ReactNode;
-  /** `lg` gives longer forms (register) room for two-column rows. */
   size?: "md" | "lg";
   children: ReactNode;
 }
@@ -20,10 +19,17 @@ export function AuthLayout({
 }: AuthLayoutProps) {
   return (
     <div className="flex min-h-svh flex-1 flex-col bg-paper">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-5 sm:px-8">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-5 py-5 sm:px-8">
         <Link
           href="/"
-          className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium text-muted transition-colors hover:bg-white hover:text-ink"
+          aria-label="IdeaHub home"
+          className="rounded focus-visible:outline-offset-4"
+        >
+          <Logo />
+        </Link>
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 rounded-lg px-2 py-2 text-sm font-medium text-muted transition-colors hover:text-ink"
         >
           <svg
             aria-hidden
@@ -36,33 +42,54 @@ export function AuthLayout({
         </Link>
       </div>
 
-      <main className="flex flex-1 flex-col items-center px-4 pb-12 pt-2 sm:justify-center sm:px-6 sm:pb-20 sm:pt-0">
-        <Link
-          href="/"
-          aria-label="IdeaHub home"
-          className="mb-6 rounded focus-visible:outline-offset-4"
-        >
-          <Logo />
-        </Link>
+      <main className="mx-auto grid w-full max-w-6xl flex-1 items-center gap-10 px-4 pb-12 pt-3 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(25rem,0.95fr)] lg:gap-16 lg:px-8 lg:py-12">
+        <section className="hidden max-w-xl lg:block">
+          <p className="eyebrow">A community idea board</p>
+          <h2 className="mt-5 max-w-[11ch] font-hero text-5xl font-normal leading-[1.02] tracking-tight text-balance xl:text-6xl">
+            Put your idea on the table.
+          </h2>
+          <p className="mt-5 max-w-md text-base leading-relaxed text-muted">
+            Share a proposal, get feedback, and see how the community responds.
+          </p>
+          <ol className="mt-10 max-w-md divide-y divide-line border-y border-line">
+            {[
+              ["01", "Put your idea into words"],
+              ["02", "Get feedback from the community"],
+              ["03", "Support ideas worth moving forward"],
+            ].map(([number, label]) => (
+              <li
+                key={number}
+                className="flex items-center gap-4 py-3.5 text-sm font-medium"
+              >
+                <span className="font-mono text-xs text-blue-strong">
+                  {number}
+                </span>
+                {label}
+              </li>
+            ))}
+          </ol>
+        </section>
 
-        <div
-          className={`w-full rounded-2xl border border-line bg-white p-6 shadow-[0_1px_2px_rgba(17,24,39,0.04),0_12px_32px_-16px_rgba(17,24,39,0.12)] sm:p-9 ${size === "lg" ? "max-w-xl" : "max-w-md"}`}
-        >
-          <header className="text-center">
-            <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[1.75rem]">
-              {title}
-            </h1>
-            <p className="mt-2 text-sm leading-relaxed text-muted">
-              {subtitle}
-            </p>
-          </header>
+        <div className="mx-auto w-full max-w-xl">
+          <div
+            className={`w-full rounded-2xl border border-line bg-surface p-6 sm:p-9 ${size === "lg" ? "max-w-xl" : "max-w-md"} mx-auto`}
+          >
+            <header className="text-center">
+              <h1 className="text-2xl font-semibold tracking-tight text-ink sm:text-[1.75rem]">
+                {title}
+              </h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                {subtitle}
+              </p>
+            </header>
 
-          <div className="mt-8">{children}</div>
+            <div className="mt-8">{children}</div>
+          </div>
+
+          {footer && (
+            <p className="mt-5 text-center text-sm text-muted">{footer}</p>
+          )}
         </div>
-
-        {footer && (
-          <p className="mt-6 text-center text-sm text-muted">{footer}</p>
-        )}
       </main>
     </div>
   );

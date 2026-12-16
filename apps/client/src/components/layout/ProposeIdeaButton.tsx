@@ -5,12 +5,8 @@ import type { ReactNode } from "react";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 
 const DEFAULT_CLASS =
-  "inline-flex items-center justify-center rounded-lg bg-blue-strong px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue";
+  "inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-strong px-4 text-sm font-semibold text-white transition-colors hover:bg-blue";
 
-/**
- * Always visible. Signed-out visitors go to login and come back to /propose
- * afterwards (they can switch to "Create an account" from there).
- */
 export function ProposeIdeaButton({
   className = DEFAULT_CLASS,
   children = "Propose an idea",

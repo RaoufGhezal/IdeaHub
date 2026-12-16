@@ -12,11 +12,12 @@ export interface Idea {
   description: string;
   category: Category;
   author: string;
+  authorAvatar: string | null;
   status: IdeaStatus;
+  rejectionReason?: string | null;
   isFeatured: boolean;
   votesCount: number;
   commentsCount: number;
-  /** ISO 8601 */
   createdAt: string;
 }
 
@@ -25,6 +26,7 @@ export interface IdeaComment {
   content: string;
   authorId: string;
   authorUsername: string;
+  authorAvatar: string | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -1,5 +1,6 @@
 package com.cscc.ideahub.comment.dto;
 
+import java.io.Serializable;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -8,5 +9,7 @@ public record CommentResponse(
     String content,
     UUID authorId,
     String authorUsername,
+    String authorAvatar,
     Instant createdAt,
-    Instant updatedAt) {}
+    Instant updatedAt)
+    implements Serializable {}

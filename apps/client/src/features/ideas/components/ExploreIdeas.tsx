@@ -23,7 +23,6 @@ export function ExploreIdeas({ ideas, status }: ExploreIdeasProps) {
   const [sort, setSort] = useState<SortOption>("popular");
   const [limit, setLimit] = useState(PAGE_SIZE);
 
-  // Featured ideas are pinned to the top; the chosen sort applies within each group.
   const results = useMemo(() => {
     const found = filterIdeas(ideas, { query, category, sort });
     return [
@@ -42,21 +41,35 @@ export function ExploreIdeas({ ideas, status }: ExploreIdeasProps) {
     <section
       id="explore"
       aria-labelledby="explore-title"
-      className="py-16 lg:py-24"
+      className="py-16 sm:py-20 lg:py-24"
     >
       <div className="mx-auto max-w-7xl px-5 lg:px-8">
-        <h2
-          id="explore-title"
-          className="text-[clamp(2rem,4vw,3rem)] font-semibold leading-tight tracking-tight"
-        >
-          Explore ideas
-        </h2>
-        <p className="mt-2 max-w-xl text-muted">
-          Browse what the community is proposing. Featured ideas stay pinned at
-          the top.
-        </p>
+        <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="eyebrow">Community proposals</p>
+            <h2
+              id="explore-title"
+              className="mt-2 text-[clamp(2rem,4vw,3rem)] font-semibold leading-tight tracking-tight"
+            >
+              What people are proposing
+            </h2>
+            <p className="mt-2 max-w-xl text-muted">
+              Read, discuss, and vote on suggestions from your community.
+            </p>
+          </div>
+          <p
+            aria-live="polite"
+            className="text-sm font-medium tabular-nums text-muted"
+          >
+            {status === "loading"
+              ? "Finding ideas…"
+              : status === "error"
+                ? "Ideas unavailable"
+                : `${results.length} ${results.length === 1 ? "idea" : "ideas"}`}
+          </p>
+        </header>
 
-        <div className="mt-8">
+        <div className="mt-7">
           <FilterBar
             query={query}
             category={category}
@@ -67,19 +80,15 @@ export function ExploreIdeas({ ideas, status }: ExploreIdeasProps) {
           />
         </div>
 
-        <p aria-live="polite" className="sr-only">
-          {status === "ready" ? `${results.length} ideas found` : ""}
-        </p>
-
         {status === "loading" ? (
           <ul
             aria-hidden
-            className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
           >
             {Array.from({ length: 6 }, (_, i) => (
               <li
                 key={i}
-                className="h-52 animate-pulse rounded-xl border border-line bg-white motion-reduce:animate-none"
+                className="h-52 animate-pulse rounded-xl border border-line bg-surface motion-reduce:animate-none"
               />
             ))}
           </ul>
@@ -103,7 +112,7 @@ export function ExploreIdeas({ ideas, status }: ExploreIdeasProps) {
         ) : (
           <ul
             key={`${category}-${sort}`}
-            className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
           >
             {visible.map((idea, i) => (
               <li

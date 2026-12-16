@@ -12,6 +12,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -69,10 +71,17 @@ public class NotificationService {
     notification.setUser(user);
     notification.setMessage(message.getMessage());
     notification.setType(message.getType());
-    notificationRepository.save(notification);
-
-    messagingTemplate.convertAndSendToUser(
-        user.getId().toString(), "/queue/notifications", message);
+    notification.setLink(message.getLink());
+    notification = notificationRepository.save(notification);
+    NotificationResponse response = toResponse(notification);
+    String recipient = user.getId().toString();
+    TransactionSynchronizationManager.registerSynchronization(
+        new TransactionSynchronization() {
+          @Override
+          public void afterCommit() {
+            messagingTemplate.convertAndSendToUser(recipient, "/queue/notifications", response);
+          }
+        });
   }
 
   private Notification findNotification(UUID userId, UUID notificationId) {
@@ -95,6 +104,7 @@ public class NotificationService {
         notification.getMessage(),
         notification.getType(),
         notification.isRead(),
-        notification.getCreatedAt());
+        notification.getCreatedAt(),
+        notification.getLink());
   }
 }

@@ -51,7 +51,9 @@ public class SecurityConfig {
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .authorizeHttpRequests(
             auth ->
-                auth.requestMatchers(HttpMethod.GET, "/favicon.ico")
+                auth.requestMatchers("/api/admin/**")
+                    .authenticated()
+                    .requestMatchers(HttpMethod.GET, "/favicon.ico")
                     .permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/users/me")
                     .authenticated()

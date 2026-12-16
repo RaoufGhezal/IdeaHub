@@ -1,9 +1,11 @@
 package com.cscc.ideahub.auth.controller;
 
 import com.cscc.ideahub.auth.dto.AuthResponse;
+import com.cscc.ideahub.auth.dto.ForgotPasswordRequest;
 import com.cscc.ideahub.auth.dto.LoginRequest;
 import com.cscc.ideahub.auth.dto.RegisterRequest;
 import com.cscc.ideahub.auth.dto.ResendVerificationRequest;
+import com.cscc.ideahub.auth.dto.ResetPasswordRequest;
 import com.cscc.ideahub.auth.dto.VerifyEmailRequest;
 import com.cscc.ideahub.auth.service.AuthService;
 import com.cscc.ideahub.users.dto.UserResponse;
@@ -42,6 +44,16 @@ public class AuthController {
   @PostMapping("/resend-verification")
   public AuthResponse resendVerification(@Valid @RequestBody ResendVerificationRequest request) {
     return authService.resendVerification(request);
+  }
+
+  @PostMapping("/forgot-password")
+  public String forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+    return authService.forgotPassword(request);
+  }
+
+  @PostMapping("/reset-password")
+  public String resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
+    return authService.resetPassword(request);
   }
 
   @PostMapping("/login")

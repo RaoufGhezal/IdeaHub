@@ -32,6 +32,14 @@ public class EmailService {
         "<h2>Confirm your account change</h2><p>Your verification code is:</p>");
   }
 
+  public void sendPasswordResetEmail(String email, String code) {
+    sendEmail(
+        email,
+        code,
+        "Reset your IdeaHub password",
+        "<h2>Password reset</h2><p>Your password reset code is:</p>");
+  }
+
   private void sendEmail(String email, String code, String subject, String message) {
     if (apiKey.isBlank()) {
       throw new IllegalStateException("RESEND_API_KEY is required to send verification emails");

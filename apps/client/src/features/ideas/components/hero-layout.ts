@@ -1,4 +1,3 @@
-/** Percentages of the hero: `from` is the collage and `to` is the grid. */
 export interface Slot {
   from: { x: number; y: number; r: number };
   to: { x: number; y: number };

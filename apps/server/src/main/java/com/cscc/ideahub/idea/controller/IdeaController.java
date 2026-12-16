@@ -49,8 +49,8 @@ public class IdeaController {
   }
 
   @GetMapping("/{id}")
-  public IdeaResponse getIdea(@PathVariable UUID id) {
-    return ideaService.getApprovedIdea(id);
+  public IdeaResponse getIdea(HttpServletRequest request, @PathVariable UUID id) {
+    return ideaService.getIdea(getUserId(request), id);
   }
 
   @PostMapping

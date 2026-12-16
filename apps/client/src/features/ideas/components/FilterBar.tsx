@@ -71,7 +71,7 @@ export function FilterBar({
         <div
           role="group"
           aria-label="Sort by"
-          className="flex self-start rounded-full border border-line bg-white p-1 sm:ml-auto"
+          className="flex self-start rounded-lg border border-line bg-surface p-1 sm:ml-auto"
         >
           {SORTS.map((s) => (
             <button
@@ -79,7 +79,7 @@ export function FilterBar({
               type="button"
               aria-pressed={sort === s.value}
               onClick={() => onSort(s.value)}
-              className={`h-8 rounded-full px-4 text-[13px] font-medium transition-colors ${sort === s.value ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
+              className={`h-9 rounded-md px-4 text-[13px] font-semibold transition-colors ${sort === s.value ? "bg-blue-soft text-blue-strong" : "text-muted hover:text-ink"}`}
             >
               {s.label}
             </button>
@@ -98,7 +98,7 @@ export function FilterBar({
             type="button"
             aria-pressed={category === option}
             onClick={() => onCategory(option)}
-            className={`h-9 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors ${category === option ? "border-ink bg-ink text-white" : "border-line bg-white text-ink/70 hover:border-ink/30 hover:text-ink"}`}
+            className={`h-9 shrink-0 rounded-lg border px-4 text-sm font-medium transition-colors ${category === option ? "border-blue-strong/30 bg-blue-soft text-blue-strong" : "border-line bg-surface text-ink/75 hover:border-ink/30 hover:text-ink"}`}
           >
             {option}
           </button>

@@ -8,6 +8,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -25,40 +26,42 @@ public class JwtAuthFilter extends OncePerRequestFilter {
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
       throws ServletException, IOException {
-    String token = getCookie(request, "accessToken");
+    Cookie[] cookies = request.getCookies();
+    boolean foundAccessToken = false;
+    boolean authenticated = false;
 
-    if (token == null) {
-      filterChain.doFilter(request, response);
-      return;
+    if (cookies != null) {
+      for (Cookie cookie : cookies) {
+        if (!cookie.getName().equals("accessToken")) {
+          continue;
+        }
+
+        foundAccessToken = true;
+        try {
+          Claims claims = jwtUtil.parseToken(cookie.getValue());
+          String userIdClaim = claims.get("userId", String.class);
+          String sessionIdClaim = claims.get("sessionId", String.class);
+          if (userIdClaim == null || sessionIdClaim == null) {
+            continue;
+          }
+
+          UUID userId = UUID.fromString(userIdClaim);
+          UUID sessionId = UUID.fromString(sessionIdClaim);
+          request.setAttribute("userId", userId);
+          request.setAttribute("sessionId", sessionId);
+          SecurityContextHolder.getContext()
+              .setAuthentication(new UsernamePasswordAuthenticationToken(userId, null, List.of()));
+          authenticated = true;
+          break;
+        } catch (JwtException | IllegalArgumentException exception) {
+        }
+      }
     }
 
-    try {
-      Claims claims = jwtUtil.parseToken(token);
-      UUID userId = UUID.fromString(claims.get("userId", String.class));
-      UUID sessionId = UUID.fromString(claims.get("sessionId", String.class));
-
-      request.setAttribute("userId", userId);
-      request.setAttribute("sessionId", sessionId);
-      SecurityContextHolder.getContext()
-          .setAuthentication(new UsernamePasswordAuthenticationToken(userId, null, null));
-    } catch (JwtException | IllegalArgumentException exception) {
+    if (foundAccessToken && !authenticated) {
       SecurityContextHolder.clearContext();
     }
 
     filterChain.doFilter(request, response);
-  }
-
-  private String getCookie(HttpServletRequest request, String name) {
-    Cookie[] cookies = request.getCookies();
-    if (cookies == null) {
-      return null;
-    }
-
-    for (Cookie cookie : cookies) {
-      if (cookie.getName().equals(name)) {
-        return cookie.getValue();
-      }
-    }
-    return null;
   }
 }

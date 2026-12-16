@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Avatar } from "@/components/ui/Avatar";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -34,22 +35,27 @@ function Icon({ path }: { path: string }) {
   );
 }
 
-/** Not built yet: shown so the menu is honest about what's coming. */
-function SoonItem({ icon, label }: { icon: string; label: string }) {
+function LinkItem({
+  href,
+  icon,
+  label,
+  onClick,
+}: {
+  href: string;
+  icon: string;
+  label: string;
+  onClick: () => void;
+}) {
   return (
-    <button
-      type="button"
+    <Link
+      href={href}
       role="menuitem"
-      disabled
-      aria-disabled="true"
-      className="flex w-full cursor-not-allowed items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm text-muted"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors hover:bg-paper"
     >
       <Icon path={icon} />
-      <span className="flex-1">{label}</span>
-      <span className="rounded-full bg-paper px-2 py-0.5 text-[11px] font-medium text-muted">
-        Soon
-      </span>
-    </button>
+      {label}
+    </Link>
   );
 }
 
@@ -82,7 +88,7 @@ export function UserMenu({ user, open, onToggle, onClose }: UserMenuProps) {
   };
 
   return (
-    <div className="relative">
+    <div data-navbar-dismiss-boundary className="relative">
       <button
         type="button"
         onClick={onToggle}
@@ -110,9 +116,26 @@ export function UserMenu({ user, open, onToggle, onClose }: UserMenuProps) {
 
           <div className="my-1 border-t border-line" />
           <div className="space-y-0.5 py-1">
-            <SoonItem icon={ICONS.profile} label="Profile" />
-            <SoonItem icon={ICONS.ideas} label="My ideas" />
-            {isAdmin && <SoonItem icon={ICONS.admin} label="Admin dashboard" />}
+            <LinkItem
+              href="/profile"
+              icon={ICONS.profile}
+              label="Profile"
+              onClick={onClose}
+            />
+            <LinkItem
+              href="/my-ideas"
+              icon={ICONS.ideas}
+              label="My ideas"
+              onClick={onClose}
+            />
+            {isAdmin && (
+              <LinkItem
+                href="/admin"
+                icon={ICONS.admin}
+                label="Admin dashboard"
+                onClick={onClose}
+              />
+            )}
           </div>
 
           {error && (

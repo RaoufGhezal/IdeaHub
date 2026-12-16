@@ -1,4 +1,3 @@
-/** Shown on ideas an admin has pinned. Pinned ideas sort first in Explore. */
 export function FeaturedBadge({ className = "" }: { className?: string }) {
   return (
     <span

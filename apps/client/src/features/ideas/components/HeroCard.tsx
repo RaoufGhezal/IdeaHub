@@ -6,13 +6,13 @@ import type { Slot } from "./hero-layout";
 
 const TONES = {
   light: {
-    card: "bg-white text-ink",
+    card: "bg-surface text-ink",
     label: "text-blue-strong",
     meta: "text-muted",
   },
   dark: {
     card: "bg-navy text-white ring-1 ring-inset ring-white/10",
-    label: "text-blue-light",
+    label: "text-white/80",
     meta: "text-white/65",
   },
   blue: {
@@ -24,7 +24,7 @@ const TONES = {
 
 export function HeroCard({ idea, slot }: { idea: Idea; slot: Slot }) {
   const { x, y, r } = slot.from;
-  const vars = {
+  const style = {
     "--x": `${x}%`,
     "--y": `${y}%`,
     "--r": `${r}deg`,
@@ -32,17 +32,26 @@ export function HeroCard({ idea, slot }: { idea: Idea; slot: Slot }) {
   const tone = TONES[slot.tone];
 
   return (
-    <li className="hero-card" style={vars}>
+    <li className="hero-card" style={style}>
       <Link
         href={`/ideas/${idea.id}`}
         aria-label={`Read idea: ${idea.title}`}
         className="block h-full rounded-lg focus-visible:outline-offset-4"
       >
         <article
-          className={`flex h-full min-h-36 flex-col overflow-hidden rounded-lg p-4 shadow-[0_18px_40px_-20px_rgba(0,0,0,0.7)] transition-transform hover:-translate-y-0.5 xl:p-5 ${tone.card}`}
+          className={`flex h-full min-h-36 flex-col overflow-hidden rounded-lg p-4 shadow-[0_16px_34px_-20px_rgba(0,0,0,0.42)] transition-transform hover:-translate-y-0.5 xl:p-5 ${tone.card}`}
         >
-          <p className={`text-xs font-medium ${tone.label}`}>{idea.category}</p>
-          <h3 className="mt-1.5 line-clamp-2 text-[clamp(1.05rem,1.45vw,1.35rem)] font-semibold leading-snug tracking-tight">
+          <div className="flex items-center justify-between gap-2">
+            <p className={`text-xs font-semibold ${tone.label}`}>
+              {idea.category}
+            </p>
+            {idea.isFeatured && (
+              <span className={`text-[11px] font-medium ${tone.meta}`}>
+                Featured
+              </span>
+            )}
+          </div>
+          <h3 className="mt-1.5 line-clamp-2 text-[clamp(1rem,1.35vw,1.3rem)] font-semibold leading-snug tracking-tight">
             {idea.title}
           </h3>
           <p

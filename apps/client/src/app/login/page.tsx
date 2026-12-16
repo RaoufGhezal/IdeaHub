@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AuthLayout } from "@/features/auth/components/AuthLayout";
 import { LoginForm } from "@/features/auth/components/LoginForm";
-import { safeNextPath, withNext } from "@/features/auth/lib/next-path";
 
 export const metadata: Metadata = {
   title: "Sign in | IdeaHub",
@@ -14,9 +13,15 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string | string[] }>;
 }) {
   const params = await searchParams;
-  const next = safeNextPath(
-    Array.isArray(params.next) ? params.next[0] : params.next,
-  );
+  const requestedNext = Array.isArray(params.next)
+    ? params.next[0]
+    : params.next;
+  const next =
+    requestedNext?.startsWith("/") &&
+    !requestedNext.startsWith("//") &&
+    !requestedNext.startsWith("/\\")
+      ? requestedNext
+      : "/";
   const proposing = next.startsWith("/propose");
 
   return (
@@ -31,7 +36,11 @@ export default async function LoginPage({
         <>
           New to IdeaHub?{" "}
           <Link
-            href={withNext("/register", next)}
+            href={
+              next !== "/"
+                ? `/register?next=${encodeURIComponent(next)}`
+                : "/register"
+            }
             className="font-medium text-blue-strong transition-colors hover:text-blue"
           >
             Create an account

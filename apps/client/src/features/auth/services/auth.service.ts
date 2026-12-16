@@ -1,25 +1,9 @@
-import axios from "axios";
 import { api } from "@/lib/api";
 import type {
   AuthResponse,
   AuthUser,
   RegisterInput,
 } from "@/features/auth/types/auth";
-
-export function getAuthError(cause: unknown, fallback: string) {
-  if (axios.isAxiosError(cause)) {
-    const data: unknown = cause.response?.data;
-    if (data && typeof data === "object") {
-      if ("detail" in data && typeof data.detail === "string") {
-        return data.detail;
-      }
-      if ("message" in data && typeof data.message === "string") {
-        return data.message;
-      }
-    }
-  }
-  return fallback;
-}
 
 export const authService = {
   login(email: string, password: string) {

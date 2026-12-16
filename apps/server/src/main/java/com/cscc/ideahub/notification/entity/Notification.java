@@ -36,6 +36,9 @@ public class Notification {
   @Column(nullable = false)
   private String type;
 
+  @Column(length = 2048)
+  private String link;
+
   @Column(name = "is_read", nullable = false)
   private boolean read;
 

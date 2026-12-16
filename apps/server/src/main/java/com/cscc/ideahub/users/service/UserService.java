@@ -1,5 +1,7 @@
 package com.cscc.ideahub.users.service;
 
+import com.cloudinary.Cloudinary;
+import com.cloudinary.utils.ObjectUtils;
 import com.cscc.ideahub.auth.entity.EmailVerification;
 import com.cscc.ideahub.auth.repository.EmailVerificationRepository;
 import com.cscc.ideahub.auth.repository.SessionRepository;
@@ -14,15 +16,21 @@ import com.cscc.ideahub.users.dto.UserResponse;
 import com.cscc.ideahub.users.entity.User;
 import com.cscc.ideahub.users.repository.UserRepository;
 import com.cscc.ideahub.vote.repository.VoteRepository;
+import java.io.IOException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -36,6 +44,7 @@ public class UserService {
   private final CommentRepository commentRepository;
   private final PasswordEncoder passwordEncoder;
   private final EmailService emailService;
+  private final String cloudinaryUrl;
 
   public UserService(
       UserRepository userRepository,
@@ -45,7 +54,8 @@ public class UserService {
       VoteRepository voteRepository,
       CommentRepository commentRepository,
       PasswordEncoder passwordEncoder,
-      EmailService emailService) {
+      EmailService emailService,
+      @Value("${cloudinary.url:}") String cloudinaryUrl) {
     this.userRepository = userRepository;
     this.verificationRepository = verificationRepository;
     this.sessionRepository = sessionRepository;
@@ -54,14 +64,33 @@ public class UserService {
     this.commentRepository = commentRepository;
     this.passwordEncoder = passwordEncoder;
     this.emailService = emailService;
+    this.cloudinaryUrl = cloudinaryUrl;
   }
 
   public UserResponse getProfile(UUID userId) {
-    return toResponse(findUser(userId));
+    User user =
+        userRepository
+            .findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    return new UserResponse(
+        user.getId().toString(),
+        user.getUsername(),
+        user.getFirstName(),
+        user.getLastName(),
+        user.getEmail(),
+        user.getAvatar(),
+        user.getBio(),
+        user.getRole().name());
   }
 
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments"},
+      allEntries = true)
   public UserResponse updateProfile(UUID userId, ProfileUpdateRequest request) {
-    User user = findUser(userId);
+    User user =
+        userRepository
+            .findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
     if (request.getUsername() != null && !request.getUsername().equals(user.getUsername())) {
       boolean usernameTaken =
@@ -88,11 +117,96 @@ public class UserService {
       user.setBio(request.getBio());
     }
 
-    return toResponse(userRepository.save(user));
+    user = userRepository.save(user);
+    return new UserResponse(
+        user.getId().toString(),
+        user.getUsername(),
+        user.getFirstName(),
+        user.getLastName(),
+        user.getEmail(),
+        user.getAvatar(),
+        user.getBio(),
+        user.getRole().name());
+  }
+
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments"},
+      allEntries = true)
+  public UserResponse uploadAvatar(UUID userId, MultipartFile file) {
+    if (file.isEmpty()) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Choose an image to upload");
+    }
+
+    String contentType = file.getContentType();
+    if (contentType == null || !contentType.toLowerCase(Locale.ROOT).startsWith("image/")) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The avatar must be an image");
+    }
+
+    if (cloudinaryUrl.isBlank()) {
+      throw new ResponseStatusException(
+          HttpStatus.SERVICE_UNAVAILABLE, "Avatar uploads are not configured");
+    }
+
+    try {
+      Map<?, ?> result =
+          new Cloudinary(cloudinaryUrl)
+              .uploader()
+              .upload(
+                  file.getBytes(),
+                  ObjectUtils.asMap(
+                      "folder",
+                      "ideahub/avatars",
+                      "public_id",
+                      userId.toString(),
+                      "overwrite",
+                      true,
+                      "resource_type",
+                      "image"));
+      Object secureUrl = result.get("secure_url");
+      if (!(secureUrl instanceof String avatarUrl) || avatarUrl.isBlank()) {
+        throw new ResponseStatusException(
+            HttpStatus.BAD_GATEWAY, "Cloudinary did not return an avatar URL");
+      }
+
+      User user =
+          userRepository
+              .findById(userId)
+              .orElseThrow(
+                  () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+      user.setAvatar(avatarUrl);
+      user = userRepository.save(user);
+      return new UserResponse(
+          user.getId().toString(),
+          user.getUsername(),
+          user.getFirstName(),
+          user.getLastName(),
+          user.getEmail(),
+          user.getAvatar(),
+          user.getBio(),
+          user.getRole().name());
+    } catch (IOException exception) {
+      throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Avatar upload failed", exception);
+    }
+  }
+
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments"},
+      allEntries = true)
+  public String removeAvatar(UUID userId) {
+    User user =
+        userRepository
+            .findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    user.setAvatar(null);
+    userRepository.save(user);
+    return "Avatar removed successfully";
   }
 
   public String sendVerificationCode(UUID userId) {
-    User user = findUser(userId);
+    User user =
+        userRepository
+            .findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
     if (!Boolean.TRUE.equals(user.getEmailVerified())) {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "Verify your email before changing account settings");
@@ -112,23 +226,52 @@ public class UserService {
 
   @Transactional
   public String changePassword(UUID userId, ChangePasswordRequest request) {
-    User user = findUser(userId);
+    User user =
+        userRepository
+            .findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
     if (user.getPassword() != null
         && (request.getCurrentPassword() == null
             || !passwordEncoder.matches(request.getCurrentPassword(), user.getPassword()))) {
       throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Current password is incorrect");
     }
 
-    verifyCode(user, request.getVerificationCode());
+    EmailVerification verification =
+        verificationRepository
+            .findFirstByUserOrderByExpiresAtDesc(user)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid code"));
+    if (verification.getExpiresAt().isBefore(Instant.now())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Code expired");
+    }
+    if (!passwordEncoder.matches(request.getVerificationCode(), verification.getCodeHash())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid code");
+    }
+    verificationRepository.deleteByUser(user);
     user.setPassword(passwordEncoder.encode(request.getNewPassword()));
     userRepository.save(user);
     return "Password changed successfully";
   }
 
   @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments", "voteCounts"},
+      allEntries = true)
   public String deleteAccount(UUID userId, DeleteAccountRequest request) {
-    User user = findUser(userId);
-    verifyCode(user, request.getVerificationCode());
+    User user =
+        userRepository
+            .findById(userId)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+    EmailVerification verification =
+        verificationRepository
+            .findFirstByUserOrderByExpiresAtDesc(user)
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid code"));
+    if (verification.getExpiresAt().isBefore(Instant.now())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Code expired");
+    }
+    if (!passwordEncoder.matches(request.getVerificationCode(), verification.getCodeHash())) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid code");
+    }
+    verificationRepository.deleteByUser(user);
 
     List<Idea> ideas = ideaRepository.findByUser(user);
     commentRepository.deleteByUser(user);
@@ -143,39 +286,5 @@ public class UserService {
     userRepository.delete(user);
 
     return "Account deleted successfully";
-  }
-
-  private void verifyCode(User user, String code) {
-    EmailVerification verification =
-        verificationRepository
-            .findFirstByUserOrderByExpiresAtDesc(user)
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid code"));
-
-    if (verification.getExpiresAt().isBefore(Instant.now())) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Code expired");
-    }
-    if (!passwordEncoder.matches(code, verification.getCodeHash())) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid code");
-    }
-
-    verificationRepository.deleteByUser(user);
-  }
-
-  private User findUser(UUID userId) {
-    return userRepository
-        .findById(userId)
-        .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-  }
-
-  private UserResponse toResponse(User user) {
-    return new UserResponse(
-        user.getId().toString(),
-        user.getUsername(),
-        user.getFirstName(),
-        user.getLastName(),
-        user.getEmail(),
-        user.getAvatar(),
-        user.getBio(),
-        user.getRole().name());
   }
 }

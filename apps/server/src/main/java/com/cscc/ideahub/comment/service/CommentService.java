@@ -14,6 +14,8 @@ import com.cscc.ideahub.users.entity.User;
 import com.cscc.ideahub.users.repository.UserRepository;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +41,7 @@ public class CommentService {
   }
 
   @Transactional(readOnly = true)
+  @Cacheable(cacheNames = "ideaComments", key = "#ideaId")
   public List<CommentResponse> getComments(UUID ideaId) {
     Idea idea = findApprovedIdea(ideaId);
     return commentRepository.findByIdeaOrderByCreatedAtAsc(idea).stream()
@@ -47,6 +50,9 @@ public class CommentService {
   }
 
   @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments"},
+      allEntries = true)
   public CommentResponse addComment(UUID userId, UUID ideaId, CommentRequest request) {
     Idea idea = findApprovedIdea(ideaId);
     User user = findUser(userId);
@@ -60,13 +66,19 @@ public class CommentService {
     if (!idea.getUser().getId().equals(user.getId())) {
       notificationService.sendNotification(
           idea.getUser().getId(),
-          new NotificationMessage("Someone commented on your idea", "NEW_COMMENT"));
+          new NotificationMessage(
+              user.getUsername() + " commented on your idea \"" + idea.getTitle() + "\"",
+              "NEW_COMMENT",
+              "/ideas/" + idea.getId()));
     }
 
     return toResponse(comment);
   }
 
   @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments"},
+      allEntries = true)
   public CommentResponse updateComment(UUID userId, UUID commentId, CommentRequest request) {
     Comment comment = findComment(commentId);
     User user = findUser(userId);
@@ -77,6 +89,9 @@ public class CommentService {
   }
 
   @Transactional
+  @CacheEvict(
+      cacheNames = {"publicIdeas", "ideaDetails", "ideaComments"},
+      allEntries = true)
   public String deleteComment(UUID userId, UUID commentId) {
     Comment comment = findComment(commentId);
     User user = findUser(userId);
@@ -120,6 +135,7 @@ public class CommentService {
         comment.getContent(),
         comment.getUser().getId(),
         comment.getUser().getUsername(),
+        comment.getUser().getAvatar(),
         comment.getCreatedAt(),
         comment.getUpdatedAt());
   }

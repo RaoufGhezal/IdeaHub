@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Logo } from "@/components/ui/Logo";
@@ -15,7 +15,7 @@ const LINKS = [
 ];
 
 const PROPOSE_CLASS =
-  "inline-flex items-center justify-center rounded-lg bg-blue-strong px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-blue";
+  "min-h-10 items-center justify-center rounded-lg bg-blue-strong px-4 text-sm font-semibold text-white transition-colors hover:bg-blue";
 
 type Panel = "mobile" | "notifications" | "user" | null;
 
@@ -26,27 +26,22 @@ export function Navbar() {
   const [active, setActive] = useState<string | null>(null);
   const [solid, setSolid] = useState(!onHome);
   const [panel, setPanel] = useState<Panel>(null);
-  const header = useRef<HTMLElement>(null);
   const mobileOpen = panel === "mobile";
 
   const toggle = (name: Panel) =>
     setPanel((current) => (current === name ? null : name));
   const close = () => setPanel(null);
 
-  useEffect(() => setPanel(null), [pathname]);
-
   useEffect(() => {
     let frame = 0;
 
     const update = () => {
       frame = 0;
-      // Dark while the hero is on screen, light everywhere else.
       const hero = document.getElementById("top");
       setSolid(!hero || hero.getBoundingClientRect().bottom <= 64);
 
       if (!onHome) return setActive(null);
 
-      // Active = last section whose top has passed the reading line.
       const line = window.innerHeight * 0.35;
       let current: string | null = null;
       for (const { id } of LINKS) {
@@ -60,17 +55,21 @@ export function Navbar() {
       setActive(current);
     };
 
-    // One update per frame, however many scroll events fire.
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
     const onKey = (event: KeyboardEvent) =>
       event.key === "Escape" && setPanel(null);
     const onPointer = (event: PointerEvent) => {
-      if (!header.current?.contains(event.target as Node)) setPanel(null);
+      const target = event.target;
+      if (
+        !(target instanceof Element) ||
+        !target.closest("[data-navbar-dismiss-boundary]")
+      ) {
+        setPanel(null);
+      }
     };
 
-    // Content above/below changes height as data loads.
     const resize = new ResizeObserver(schedule);
     resize.observe(document.body);
 
@@ -93,12 +92,11 @@ export function Navbar() {
 
   return (
     <header
-      ref={header}
-      className={`fixed inset-x-0 top-0 z-50 border-b transition-colors duration-200 ${light ? "border-line bg-white text-ink" : "border-white/10 bg-charcoal text-white"}`}
+      className={`fixed inset-x-0 top-0 z-50 border-b backdrop-blur-md transition-[background-color,border-color,box-shadow] duration-200 ${light ? "border-line/80 bg-paper/95 text-ink shadow-sm" : "border-white/10 bg-charcoal/95 text-white"}`}
     >
       <nav
         aria-label="Main"
-        className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-5 lg:px-8"
+        className="mx-auto flex h-[4.5rem] max-w-7xl items-center justify-between gap-6 px-5 lg:px-8"
       >
         <div className="flex items-center gap-10">
           <Link href="/" aria-label="IdeaHub home" className="rounded">
@@ -116,7 +114,7 @@ export function Navbar() {
                   {link.label}
                   {active === link.id && (
                     <span
-                      className={`absolute inset-x-0 -bottom-px h-0.5 ${light ? "bg-blue-strong" : "bg-blue-light"}`}
+                      className={`absolute inset-x-0 -bottom-px h-0.5 ${light ? "bg-blue-strong" : "bg-white/70"}`}
                     />
                   )}
                 </Link>
@@ -156,6 +154,7 @@ export function Navbar() {
 
           <button
             type="button"
+            data-navbar-dismiss-boundary
             className="-mr-2 rounded-lg p-2 md:hidden"
             aria-expanded={mobileOpen}
             aria-controls="mobile-menu"
@@ -182,7 +181,8 @@ export function Navbar() {
       {mobileOpen && (
         <div
           id="mobile-menu"
-          className="border-t border-line px-5 pb-5 md:hidden"
+          data-navbar-dismiss-boundary
+          className="border-t border-line bg-paper px-5 pb-5 md:hidden"
         >
           {LINKS.map((link) => (
             <Link
@@ -205,7 +205,7 @@ export function Navbar() {
           )}
           <ProposeIdeaButton
             onClick={close}
-            className={`mt-4 flex w-full py-3 ${PROPOSE_CLASS}`}
+            className={`mt-4 flex min-h-11 w-full ${PROPOSE_CLASS}`}
           />
         </div>
       )}

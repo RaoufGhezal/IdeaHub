@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@stomp/stompjs": "^7.5.0",
     "axios": "^1.22.0",
     "gsap": "^3.15.1",
     "next": "16.5.1",

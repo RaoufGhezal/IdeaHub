@@ -1,3 +1,5 @@
 package com.cscc.ideahub.vote.dto;
 
-public record VoteCountResponse(long count) {}
+import java.io.Serializable;
+
+public record VoteCountResponse(long count) implements Serializable {}

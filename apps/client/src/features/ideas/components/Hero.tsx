@@ -10,7 +10,6 @@ import { HERO_SLOTS } from "./hero-layout";
 
 gsap.registerPlugin(ScrollTrigger);
 
-/** Keep identical to the hero media query in globals.css. */
 const HERO_MOTION_QUERY =
   "(min-width: 1024px) and (min-height: 640px) and (prefers-reduced-motion: no-preference)";
 
@@ -18,8 +17,9 @@ export function Hero({ ideas }: { ideas: Idea[] }) {
   const root = useRef<HTMLElement>(null);
   const count = Math.min(ideas.length, HERO_SLOTS.length);
 
-  // Re-runs when the cards arrive, so the timeline always sees them.
   useEffect(() => {
+    if (count === 0) return;
+
     const context = gsap.context(() => {
       const mm = gsap.matchMedia(root);
       mm.add(HERO_MOTION_QUERY, () => {
@@ -78,31 +78,37 @@ export function Hero({ ideas }: { ideas: Idea[] }) {
       className="hero relative overflow-hidden bg-charcoal text-white"
     >
       <div className="hero-copy z-10 px-5 pb-10 pt-28 text-center sm:pt-32">
+        <p className="eyebrow text-white/80">A community for useful ideas</p>
         <h1
           id="hero-title"
-          className="mx-auto max-w-[12ch] font-hero text-[clamp(3.25rem,7vw,6rem)] font-normal leading-[0.95] tracking-tight text-balance"
+          className="mx-auto mt-4 max-w-[12ch] font-hero text-[clamp(3.25rem,7vw,6rem)] font-normal leading-[0.95] tracking-tight text-balance"
         >
-          Every great idea starts somewhere.
+          What should we make better?
         </h1>
-        <p className="mx-auto mt-6 max-w-[26rem] text-base leading-relaxed text-white/70 lg:text-[17px]">
-          Discover ideas, share your perspective, and help turn possibilities
-          into reality.
+        <p className="mx-auto mt-6 max-w-[28rem] text-base leading-relaxed text-white/70 lg:text-[17px]">
+          Put forward a change, hear what others think, and vote for the ideas
+          you want to see move ahead.
         </p>
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-6 gap-y-3 text-sm font-medium">
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-3 text-sm font-semibold">
           <a
             href="#explore"
-            className="rounded-lg bg-blue-strong px-5 py-3 transition-colors hover:bg-blue"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-strong px-5 text-white transition-colors hover:bg-blue"
           >
-            Explore ideas
+            See the ideas
           </a>
           <Link
             href="/#how-it-works"
-            className="rounded py-3 text-white/75 underline-offset-4 transition-colors hover:text-white hover:underline"
+            className="inline-flex min-h-11 items-center justify-center rounded-lg px-5 text-white/75 underline-offset-4 transition-colors hover:text-white hover:underline"
           >
             How it works
           </Link>
         </div>
+        <p className="mt-6 text-sm text-white/50">
+          Propose <span aria-hidden>·</span> discuss <span aria-hidden>·</span>{" "}
+          vote
+        </p>
       </div>
+
       <ul
         aria-label="Ideas from the community"
         className="hero-cards px-5 pb-12 lg:px-10"
